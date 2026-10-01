@@ -1,9 +1,17 @@
-export default function Home() {
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
+
+export default async function Page() {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+
+  const { data: todos } = await supabase.from('todos').select()
+
   return (
-    <main className="flex flex-1 items-center justify-center p-8">
-      <p className="text-2xl font-semibold">
-        Mazbien Training Finder - coming soon.
-      </p>
-    </main>
-  );
+    <ul>
+      {todos?.map((todo) => (
+        <li key={todo.id}>{todo.name}</li>
+      ))}
+    </ul>
+  )
 }
