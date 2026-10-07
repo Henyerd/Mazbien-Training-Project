@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { TIERS, type Tier } from "@/lib/blueprint-data";
+import { recommend } from "@/lib/blueprint-logic";
 
 // The client's answers across the intake steps. Kept in sessionStorage so a
 // refresh doesn't wipe them. Every storage access is wrapped in try/catch, and
@@ -16,6 +18,10 @@ export interface Intake {
   aiUse: string;
   delivery: string; // a DeliveryOption id, or "" until chosen
   tier: string; // the package picked on /recommendation, or "" to use the recommended one
+  contactName: string;
+  contactEmail: string;
+  contactPhone: string;
+  expertMessage: string; // the short message on /expert
 }
 
 export const EMPTY_INTAKE: Intake = {
@@ -27,6 +33,10 @@ export const EMPTY_INTAKE: Intake = {
   aiUse: "",
   delivery: "",
   tier: "",
+  contactName: "",
+  contactEmail: "",
+  contactPhone: "",
+  expertMessage: "",
 };
 
 type Patch = Partial<Intake> | ((prev: Intake) => Partial<Intake>);
@@ -145,6 +155,16 @@ function meetsStage(intake: Intake, stage: IntakeStage): boolean {
   if (stage === "goals") return teamDone;
   if (stage === "details") return teamDone && goalsDone;
   return teamDone && goalsDone && detailsDone;
+}
+
+/** True when every intake step has been answered. */
+export function hasCompleteIntake(intake: Intake): boolean {
+  return meetsStage(intake, "recommendation");
+}
+
+/** The package the client picked, or the recommended one if they haven't picked. Null if none fits. */
+export function getSelectedTier(intake: Intake): Tier | null {
+  return TIERS.find((t) => t.id === intake.tier) ?? recommend(intake.goals).tier;
 }
 
 /**

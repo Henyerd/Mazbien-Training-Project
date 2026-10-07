@@ -21,6 +21,11 @@ export function formatPrice(amount: number): string {
   return `$${amount.toLocaleString("en-CA")}`;
 }
 
+/** Everything a tier includes: its own inclusions plus those of every tier below it. */
+export function getAllInclusions(tierId: TierId): string[] {
+  return TIERS.slice(0, tierRank(tierId) + 1).flatMap((t) => t.inclusions);
+}
+
 /** Selected goals that a package can cover (everything except `advanced`). */
 function packageGoals(goalIds: string[]): Goal[] {
   return GOALS.filter((g) => goalIds.includes(g.id) && g.tier !== "expert");
