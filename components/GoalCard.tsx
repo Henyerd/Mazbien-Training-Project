@@ -1,0 +1,47 @@
+import type { Goal } from "@/lib/blueprint-data";
+
+export default function GoalCard({
+  goal,
+  checked,
+  onChange,
+}: {
+  goal: Goal;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label
+      className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 bg-white p-5 shadow-card transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-navy ${
+        checked ? "border-navy" : "border-transparent hover:border-navy/30"
+      }`}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="sr-only"
+      />
+      <span
+        aria-hidden="true"
+        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 ${
+          checked ? "border-navy bg-navy" : "border-stone/50 bg-white"
+        }`}
+      >
+        {checked && (
+          <svg
+            viewBox="0 0 20 20"
+            className="h-4 w-4 text-white"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M4 10.5l4 4 8-9" />
+          </svg>
+        )}
+      </span>
+      <span className="font-bold text-ink">{goal.label}</span>
+    </label>
+  );
+}
