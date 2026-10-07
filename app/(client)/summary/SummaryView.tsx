@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/Button";
 import ContactFields from "@/components/ContactFields";
@@ -9,6 +9,8 @@ import Container from "@/components/Container";
 import Field, { inputClass } from "@/components/FormField";
 import PriceBreakdown from "@/components/PriceBreakdown";
 import { getAllInclusions } from "@/lib/blueprint-logic";
+import { saveRequest } from "@/lib/request-store";
+import { createRequest } from "@/lib/requests";
 import { contactErrors } from "@/lib/validation";
 import {
   getSelectedTier,
@@ -22,6 +24,7 @@ export default function SummaryView() {
   const allowed = useIntakeGuard("recommendation");
   const router = useRouter();
   const tier = getSelectedTier(intake);
+  const sent = useRef(false);
 
   // Goals no package covers leave nothing to summarise: go back to the explanation.
   useEffect(() => {
@@ -35,7 +38,11 @@ export default function SummaryView() {
   const canSend = !errors.name && !errors.email;
 
   function send(type: "reserved" | "call") {
-    if (canSend) router.push(`/confirmation?type=${type}`);
+    if (!canSend || !tier || sent.current) return;
+    sent.current = true; // a quick double-click shouldn't save two requests
+    const id = saveRequest(createRequest(intake, tier, type, "summary"));
+    update({ requestId: id });
+    router.push(`/confirmation?type=${type}`);
   }
 
   return (

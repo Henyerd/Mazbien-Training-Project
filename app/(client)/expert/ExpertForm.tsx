@@ -1,10 +1,13 @@
 "use client";
 
+import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/Button";
 import ContactFields from "@/components/ContactFields";
 import Container from "@/components/Container";
 import Field, { inputClass } from "@/components/FormField";
+import { saveRequest } from "@/lib/request-store";
+import { createRequest } from "@/lib/requests";
 import { contactErrors } from "@/lib/validation";
 import { useIntake } from "../intake-context";
 
@@ -13,10 +16,16 @@ export default function ExpertForm() {
   const router = useRouter();
   const errors = contactErrors(intake.contactName, intake.contactEmail);
   const canSend = !errors.name && !errors.email;
+  const sent = useRef(false);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (canSend) router.push("/confirmation?type=call");
+    if (!canSend || sent.current) return;
+    sent.current = true; // a quick double-click shouldn't save two requests
+    // A custom-plan request has no package or price, whatever the client answered earlier.
+    const id = saveRequest(createRequest(intake, null, "call", "expert"));
+    update({ requestId: id });
+    router.push("/confirmation?type=call");
   }
 
   return (

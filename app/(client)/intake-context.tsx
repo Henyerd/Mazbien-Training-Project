@@ -22,6 +22,7 @@ export interface Intake {
   contactEmail: string;
   contactPhone: string;
   expertMessage: string; // the short message on /expert
+  requestId: string; // id of the request saved when the client reserved or asked for a call
 }
 
 export const EMPTY_INTAKE: Intake = {
@@ -37,6 +38,7 @@ export const EMPTY_INTAKE: Intake = {
   contactEmail: "",
   contactPhone: "",
   expertMessage: "",
+  requestId: "",
 };
 
 type Patch = Partial<Intake> | ((prev: Intake) => Partial<Intake>);

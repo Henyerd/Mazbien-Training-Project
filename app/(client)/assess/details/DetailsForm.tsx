@@ -32,6 +32,9 @@ export default function DetailsForm() {
   if (!allowed) return null;
 
   const complete = intake.aiUse !== "" && intake.delivery !== "";
+  // Once one question is answered, say which one is still missing.
+  const aiUseMissing = intake.aiUse === "" && intake.delivery !== "";
+  const deliveryMissing = intake.delivery === "" && intake.aiUse !== "";
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -70,6 +73,9 @@ export default function DetailsForm() {
               );
             })}
           </div>
+          {aiUseMissing && (
+            <p className="mt-3 text-sm text-stone">Choose how your team uses AI today.</p>
+          )}
         </fieldset>
 
         <fieldset>
@@ -105,6 +111,9 @@ export default function DetailsForm() {
               );
             })}
           </div>
+          {deliveryMissing && (
+            <p className="mt-3 text-sm text-stone">Choose how you would like the training delivered.</p>
+          )}
         </fieldset>
 
         <div className="flex flex-wrap items-center gap-4">

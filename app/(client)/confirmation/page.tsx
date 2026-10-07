@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Button from "@/components/Button";
 import Container from "@/components/Container";
 import ConfirmationDetails from "./ConfirmationDetails";
+import StartOverButton from "./StartOverButton";
 
 export const metadata: Metadata = { title: "Request received" };
 
@@ -34,12 +35,13 @@ export default async function ConfirmationPage({
           </>
         )}
 
-        <ConfirmationDetails />
+        <ConfirmationDetails type={type} />
 
-        <div className="mt-10">
+        <div className="mt-10 flex flex-wrap gap-4">
           <Button href="/" variant="secondary">
             Back to home
           </Button>
+          <StartOverButton />
         </div>
       </div>
     </Container>

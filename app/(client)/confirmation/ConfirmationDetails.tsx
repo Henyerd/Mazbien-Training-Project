@@ -1,21 +1,23 @@
 "use client";
 
 import PriceBreakdown from "@/components/PriceBreakdown";
-import { parseHeadcount, getSelectedTier, hasCompleteIntake, useIntake } from "../intake-context";
+import { getTier } from "@/lib/blueprint-logic";
+import { useRequest } from "@/lib/request-store";
+import { useIntake } from "../intake-context";
 
-/** The package and starting price, shown only when the client went through every step. */
-export default function ConfirmationDetails() {
-  const { ready, intake } = useIntake();
-  const tier = getSelectedTier(intake);
+/** The package and starting price from the request that was just sent, if it had a package. */
+export default function ConfirmationDetails({ type }: { type: "reserved" | "call" }) {
+  const { intake } = useIntake();
+  const { request } = useRequest(intake.requestId);
 
-  if (!ready || !tier || !hasCompleteIntake(intake)) return null;
+  if (!request || !request.tier || request.type !== type) return null;
 
   return (
     <div className="mt-8">
       <PriceBreakdown
-        tier={tier}
-        deliveryId={intake.delivery}
-        headcount={parseHeadcount(intake.headcount) ?? 1}
+        tier={getTier(request.tier)}
+        deliveryId={request.delivery}
+        headcount={request.headcount ?? 1}
       />
     </div>
   );
