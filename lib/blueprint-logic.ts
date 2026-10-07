@@ -1,6 +1,7 @@
 // Recommendation and pricing logic. Data comes from blueprint-data.ts.
 
 import {
+  ADD_ONS,
   COPY,
   DELIVERY_OPTIONS,
   GOALS,
@@ -24,6 +25,12 @@ export function formatPrice(amount: number): string {
 /** Everything a tier includes: its own inclusions plus those of every tier below it. */
 export function getAllInclusions(tierId: TierId): string[] {
   return TIERS.slice(0, tierRank(tierId) + 1).flatMap((t) => t.inclusions);
+}
+
+/** Add-ons a consultant can still apply: those the tier doesn't already include. */
+export function availableAddOns(tierId: TierId) {
+  const included = getAllInclusions(tierId);
+  return ADD_ONS.filter((a) => a.inclusion === null || !included.includes(a.inclusion));
 }
 
 /** Selected goals that a package can cover (everything except `advanced`). */

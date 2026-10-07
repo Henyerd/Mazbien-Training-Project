@@ -4,8 +4,8 @@ import Link from "next/link";
 import Container from "@/components/Container";
 import Field, { Select, inputClass } from "@/components/FormField";
 import StatusPill from "@/components/StatusPill";
-import { ADD_ONS, CURRENCY } from "@/lib/blueprint-data";
-import { formatPrice } from "@/lib/blueprint-logic";
+import { CURRENCY } from "@/lib/blueprint-data";
+import { availableAddOns, formatPrice } from "@/lib/blueprint-logic";
 import { updateRequest, useRequest } from "@/lib/request-store";
 import {
   STATUSES,
@@ -161,7 +161,7 @@ export default function QuoteDetail({ id }: { id: string }) {
                     Single modules from higher packages, tailored to the client&apos;s industry.
                   </p>
                   <div className="mt-4 space-y-3">
-                    {ADD_ONS.map((addOn) => (
+                    {availableAddOns(quote.tier.id).map((addOn) => (
                       <label
                         key={addOn.id}
                         className="flex cursor-pointer items-start gap-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-navy"

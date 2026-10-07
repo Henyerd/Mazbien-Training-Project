@@ -30,7 +30,7 @@ export default function ExpertForm() {
 
   return (
     <Container className="py-10 sm:py-14">
-      <h1 className="text-3xl font-bold text-ink sm:text-5xl">Let&apos;s build a custom plan.</h1>
+      <h1 className="text-3xl font-bold text-ink sm:text-4xl">Let&apos;s build a custom plan.</h1>
       <p className="mt-4 max-w-2xl text-lg text-ink">
         Work on AI agents, governance, policy, and your company&apos;s own data is tailored to each
         organization, so it isn&apos;t part of our standard packages. A Mazbien expert will talk

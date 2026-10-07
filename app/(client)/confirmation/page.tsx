@@ -16,11 +16,11 @@ export default async function ConfirmationPage({
   if (type !== "reserved" && type !== "call") notFound();
 
   return (
-    <Container className="py-12 sm:py-20">
+    <Container className="py-10 sm:py-14">
       <div className="max-w-2xl">
         {type === "reserved" ? (
           <>
-            <h1 className="text-3xl font-bold text-ink sm:text-5xl">Your package is reserved.</h1>
+            <h1 className="text-3xl font-bold text-ink sm:text-4xl">Your package is reserved.</h1>
             <p className="mt-4 text-lg text-ink">
               A Mazbien consultant will email you within 1 business day to confirm details and
               pricing.
@@ -28,7 +28,7 @@ export default async function ConfirmationPage({
           </>
         ) : (
           <>
-            <h1 className="text-3xl font-bold text-ink sm:text-5xl">Thanks.</h1>
+            <h1 className="text-3xl font-bold text-ink sm:text-4xl">Thanks.</h1>
             <p className="mt-4 text-lg text-ink">
               A Mazbien expert will reach out to book a call.
             </p>

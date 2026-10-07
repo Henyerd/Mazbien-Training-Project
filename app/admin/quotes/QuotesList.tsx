@@ -33,7 +33,7 @@ export default function QuotesList() {
         <button
           type="button"
           onClick={clearDemoRequests}
-          className="rounded-lg px-1 text-sm font-bold text-navy underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy"
+          className="-mx-1 inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-bold text-navy underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy"
         >
           Clear demo requests
         </button>

@@ -111,13 +111,14 @@ export const AI_USE_OPTIONS = [
   "We use AI regularly",
 ];
 
-// Sample add-ons a consultant can apply on the admin side.
-export const ADD_ONS: { id: string; label: string; price: number }[] = [
-  { id: "chatbots", label: "Introduction to Chatbots (single module)", price: ADD_ON_PRICE },
-  { id: "video", label: "AI Video Creation (single module)", price: ADD_ON_PRICE },
-  { id: "website", label: "Website Creation with AI (single module)", price: ADD_ON_PRICE },
-  { id: "content", label: "AI Content Creation (single module)", price: ADD_ON_PRICE },
-  { id: "industry", label: "Industry-specific examples workshop", price: ADD_ON_PRICE },
+// Sample add-ons a consultant can apply on the admin side. `inclusion` is the
+// package module an add-on repeats: it is hidden for any tier that already includes it.
+export const ADD_ONS: { id: string; label: string; price: number; inclusion: string | null }[] = [
+  { id: "chatbots", label: "Introduction to Chatbots (single module)", price: ADD_ON_PRICE, inclusion: "Introduction to Chatbots" },
+  { id: "video", label: "AI Video Creation (single module)", price: ADD_ON_PRICE, inclusion: "AI Video Creation" },
+  { id: "website", label: "Website Creation with AI (single module)", price: ADD_ON_PRICE, inclusion: "Website Creation with AI" },
+  { id: "content", label: "AI Content Creation (single module)", price: ADD_ON_PRICE, inclusion: "AI Content Creation" },
+  { id: "industry", label: "Industry-specific examples workshop", price: ADD_ON_PRICE, inclusion: null },
 ];
 
 export const COPY = {

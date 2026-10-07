@@ -3,7 +3,6 @@
 
 import type { Intake } from "@/app/(client)/intake-context";
 import {
-  ADD_ONS,
   COPY,
   DELIVERY_OPTIONS,
   GOALS,
@@ -11,7 +10,7 @@ import {
   type Tier,
   type TierId,
 } from "./blueprint-data";
-import { calculatePrice, getTier } from "./blueprint-logic";
+import { availableAddOns, calculatePrice, getTier } from "./blueprint-logic";
 
 export const STATUSES = ["New", "Contacted", "Confirmed", "Lost"] as const;
 export type RequestStatus = (typeof STATUSES)[number];
@@ -107,7 +106,7 @@ export function getQuote(request: QuoteRequest): Quote | null {
   if (!request.tier) return null;
   const tier = getTier(request.tier);
   const delivery = DELIVERY_OPTIONS.find((d) => d.id === request.delivery);
-  const addOns = ADD_ONS.filter((a) => request.addOns.includes(a.id));
+  const addOns = availableAddOns(tier.id).filter((a) => request.addOns.includes(a.id));
   const deliveryFee = delivery?.fee ?? 0;
   return {
     tier,

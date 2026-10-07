@@ -19,7 +19,7 @@ export default function Header() {
         </Link>
         <Link
           href="/packages"
-          className="rounded-lg px-1 font-bold text-navy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy"
+          className="inline-flex min-h-11 items-center rounded-lg px-1 font-bold text-navy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy"
         >
           Packages
         </Link>

@@ -11,8 +11,8 @@ export default function NotFound() {
     <>
       <Header />
       <main className="flex-1">
-        <Container className="py-12 sm:py-20">
-          <h1 className="text-3xl font-bold text-ink sm:text-5xl">This page doesn&apos;t exist</h1>
+        <Container className="py-10 sm:py-14">
+          <h1 className="text-3xl font-bold text-ink sm:text-4xl">This page doesn&apos;t exist</h1>
           <p className="mt-4 max-w-xl text-lg text-ink">
             The link may be old or mistyped. You can start again from the home page.
           </p>
