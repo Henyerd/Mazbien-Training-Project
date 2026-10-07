@@ -21,8 +21,10 @@ export default function GoalsForm() {
   if (!allowed) return null;
 
   function toggle(id: string, checked: boolean) {
+    // Changing goals clears any package picked earlier, so the new recommendation applies.
     update((prev) => ({
       goals: checked ? [...prev.goals.filter((g) => g !== id), id] : prev.goals.filter((g) => g !== id),
+      tier: "",
     }));
   }
 

@@ -15,6 +15,7 @@ export interface Intake {
   notes: string;
   aiUse: string;
   delivery: string; // a DeliveryOption id, or "" until chosen
+  tier: string; // the package picked on /recommendation, or "" to use the recommended one
 }
 
 export const EMPTY_INTAKE: Intake = {
@@ -25,6 +26,7 @@ export const EMPTY_INTAKE: Intake = {
   notes: "",
   aiUse: "",
   delivery: "",
+  tier: "",
 };
 
 type Patch = Partial<Intake> | ((prev: Intake) => Partial<Intake>);

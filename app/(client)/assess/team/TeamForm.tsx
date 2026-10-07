@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/Button";
 import Container from "@/components/Container";
-import Field, { inputClass } from "@/components/FormField";
+import Field, { Select, inputClass } from "@/components/FormField";
 import StepProgress from "@/components/StepProgress";
 import { TEAM_OPTIONS } from "@/lib/blueprint-data";
 import { parseHeadcount, useIntake } from "../../intake-context";
@@ -46,14 +46,13 @@ export default function TeamForm() {
         className="mt-8 max-w-xl space-y-6 rounded-2xl bg-white p-6 shadow-card sm:p-8"
       >
         <Field id="team" label="Which team is this training for?" error={touched.team ? teamError : null}>
-          <select
+          <Select
             id="team"
             value={intake.team}
             onChange={(e) => update({ team: e.target.value })}
             onBlur={() => setTouched((t) => ({ ...t, team: true }))}
             aria-invalid={touched.team && !!teamError}
             aria-describedby={touched.team && teamError ? "team-error" : undefined}
-            className={inputClass}
           >
             <option value="">Select a team</option>
             {TEAM_OPTIONS.map((team) => (
@@ -61,7 +60,7 @@ export default function TeamForm() {
                 {team}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
 
         <Field
