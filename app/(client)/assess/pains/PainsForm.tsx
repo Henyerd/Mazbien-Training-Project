@@ -42,6 +42,8 @@ export default function PainsForm() {
   const atLimit = intake.pains.length >= MAX_PAINS;
   const otherPicked = intake.pains.includes("other");
   const otherMissing = otherPicked && intake.painOther.trim() === "";
+  const blockerOtherPicked = intake.blockers.includes("other");
+  const blockerOtherMissing = blockerOtherPicked && intake.blockerOther.trim() === "";
   const complete = painsDone(intake);
 
   function handleSubmit(e: React.FormEvent) {
@@ -61,10 +63,7 @@ export default function PainsForm() {
       >
         <div className="space-y-10 lg:col-start-1">
           <fieldset>
-            <legend className="text-xl font-bold text-ink">
-              Where does your team lose the most time?
-            </legend>
-            <p className="mt-1 text-ink">Pick up to {MAX_PAINS}.</p>
+            <legend className="text-xl font-bold text-ink">Pick up to {MAX_PAINS}.</legend>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {PAINS.map((pain) => {
                 const checked = intake.pains.includes(pain.id);
@@ -125,6 +124,25 @@ export default function PainsForm() {
             </div>
             {intake.blockers.includes(DATA_SAFETY_BLOCKER) && (
               <p className="mt-3 text-sm text-stone">{COPY.dataSafetyNote}</p>
+            )}
+            {blockerOtherPicked && (
+              <div className="mt-6">
+                <Field
+                  id="blocker-other"
+                  label="Tell us what else has held you back"
+                  error={blockerOtherMissing ? "Add a few words about it to continue." : null}
+                >
+                  <input
+                    id="blocker-other"
+                    type="text"
+                    value={intake.blockerOther}
+                    onChange={(e) => update({ blockerOther: e.target.value })}
+                    aria-invalid={blockerOtherMissing}
+                    aria-describedby={blockerOtherMissing ? "blocker-other-error" : undefined}
+                    className={inputClass}
+                  />
+                </Field>
+              </div>
             )}
           </fieldset>
 

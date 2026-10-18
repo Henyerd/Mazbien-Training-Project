@@ -36,6 +36,7 @@ export interface QuoteRequest {
   pains: string[]; // PAINS ids
   painOther: string;
   blockers: string[]; // BLOCKERS ids
+  blockerOther: string;
   handsOn: string; // a TierId, or "" if never chosen
   aiUse: string;
   success: string;
@@ -81,6 +82,7 @@ export function createRequest(
     pains: intake.pains,
     painOther: intake.pains.includes("other") ? intake.painOther.trim() : "",
     blockers: intake.blockers,
+    blockerOther: intake.blockers.includes("other") ? intake.blockerOther.trim() : "",
     handsOn: intake.handsOn,
     aiUse: intake.aiUse,
     success: intake.success.trim(),

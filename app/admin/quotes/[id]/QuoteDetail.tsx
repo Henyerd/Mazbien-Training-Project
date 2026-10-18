@@ -60,7 +60,9 @@ export default function QuoteDetail({ id }: { id: string }) {
   const pains = painLabels(request.pains).map((label) =>
     label === "Something else" && request.painOther ? `Something else: ${request.painOther}` : label,
   );
-  const blockers = blockerLabels(request.blockers);
+  const blockers = blockerLabels(request.blockers).map((label) =>
+    label === "Something else" && request.blockerOther ? `Something else: ${request.blockerOther}` : label,
+  );
 
   function toggleAddOn(addOnId: string, checked: boolean) {
     const current = request!.addOns;

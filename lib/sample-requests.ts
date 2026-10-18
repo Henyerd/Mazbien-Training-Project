@@ -19,6 +19,7 @@ function sample(
     pains: string[];
     painOther?: string;
     blockers?: string[];
+    blockerOther?: string;
     handsOn: TierId;
     tier: TierId;
     delivery: Delivery;
@@ -46,6 +47,7 @@ function sample(
     pains: fields.pains,
     painOther: fields.painOther ?? "",
     blockers: fields.blockers ?? [],
+    blockerOther: fields.blockerOther ?? "",
     handsOn: fields.handsOn,
     aiUse: fields.aiUse,
     success: fields.success ?? "",

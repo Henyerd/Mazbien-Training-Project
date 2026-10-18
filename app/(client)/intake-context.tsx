@@ -16,6 +16,7 @@ export interface Intake {
   pains: string[]; // up to 3 PAINS ids
   painOther: string; // required when the "Something else" pain is picked
   blockers: string[]; // BLOCKERS ids, context for the consultant
+  blockerOther: string; // required when the "Something else" blocker is picked
   handsOn: string; // a TierId, or "" until chosen
   aiUse: string;
   success: string; // what success looks like in 3 months
@@ -36,6 +37,7 @@ export const EMPTY_INTAKE: Intake = {
   pains: [],
   painOther: "",
   blockers: [],
+  blockerOther: "",
   handsOn: "",
   aiUse: "",
   success: "",
@@ -169,10 +171,11 @@ function teamDone(intake: Intake): boolean {
   return intake.team !== "" && parseHeadcount(intake.headcount) !== null;
 }
 
-/** At least one pain, and a description when "Something else" is picked. */
+/** At least one pain, plus a description for each "Something else" that is ticked. */
 export function painsDone(intake: Intake): boolean {
   if (intake.pains.length === 0) return false;
-  return !intake.pains.includes("other") || intake.painOther.trim() !== "";
+  if (intake.pains.includes("other") && intake.painOther.trim() === "") return false;
+  return !intake.blockers.includes("other") || intake.blockerOther.trim() !== "";
 }
 
 function goalsDone(intake: Intake): boolean {

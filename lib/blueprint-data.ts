@@ -95,6 +95,7 @@ export const BLOCKERS = [
   { id: "didnt-stick", label: "Tried it and it didn't stick" },
   { id: "no-time", label: "No time to learn" },
   { id: "leadership", label: "Leadership isn't sold yet" },
+  { id: "other", label: "Something else" },
 ];
 
 export const DATA_SAFETY_BLOCKER = "data-safety";

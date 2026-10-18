@@ -91,6 +91,8 @@ export function recommend(painIds: string[], handsOn: string = ""): Recommendati
     summary = `${tier.name} fits how hands-on you want the training to be.`;
   } else if (pains.length === 1) {
     summary = `${tier.name} covers the area you picked.`;
+  } else if (pains.length === 2) {
+    summary = `${tier.name} covers both of the areas you picked.`;
   } else {
     summary = `${tier.name} covers all ${pains.length} of the areas you picked.`;
   }
