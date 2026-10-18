@@ -7,8 +7,7 @@ import Button from "@/components/Button";
 import Container from "@/components/Container";
 import PriceBreakdown from "@/components/PriceBreakdown";
 import TierCard from "@/components/TierCard";
-import { TIERS } from "@/lib/blueprint-data";
-import { recommend, uncoveredPains } from "@/lib/blueprint-logic";
+import { useBlueprint } from "@/components/BlueprintProvider";
 import { parseHeadcount, useIntake, useIntakeGuard } from "../intake-context";
 
 const linkClass =
@@ -27,11 +26,12 @@ function ExpertBanner() {
 
 export default function RecommendationView() {
   const { intake, update } = useIntake();
+  const { catalog, recommend, uncoveredPains } = useBlueprint();
   const allowed = useIntakeGuard("recommendation");
   const router = useRouter();
   const recommendation = useMemo(
     () => recommend(intake.pains, intake.handsOn),
-    [intake.pains, intake.handsOn],
+    [recommend, intake.pains, intake.handsOn],
   );
 
   if (!allowed) return null;
@@ -42,7 +42,7 @@ export default function RecommendationView() {
   if (!recommended) return null;
 
   // Until the client picks a package, the recommended one is selected.
-  const selected = TIERS.find((t) => t.id === intake.tier) ?? recommended;
+  const selected = catalog.tiers.find((t) => t.id === intake.tier) ?? recommended;
   const missed = uncoveredPains(selected.id, intake.pains);
 
   return (
@@ -66,7 +66,7 @@ export default function RecommendationView() {
       )}
 
       <div className="mt-10 grid gap-6 md:grid-cols-3">
-        {TIERS.map((tier) => (
+        {catalog.tiers.map((tier) => (
           <TierCard
             key={tier.id}
             tier={tier}

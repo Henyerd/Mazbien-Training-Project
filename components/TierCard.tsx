@@ -1,6 +1,9 @@
-import { CURRENCY, INCLUDED_HEADCOUNT, TIERS, type Tier } from "@/lib/blueprint-data";
+"use client";
+
+import { CURRENCY, INCLUDED_HEADCOUNT, type Tier } from "@/lib/blueprint-data";
 import { formatPrice } from "@/lib/blueprint-logic";
 import Button from "./Button";
+import { useBlueprint } from "./BlueprintProvider";
 
 function CheckIcon({ className = "" }: { className?: string }) {
   return (
@@ -35,8 +38,9 @@ export default function TierCard({
   selected?: boolean;
   onSelect?: () => void;
 }) {
-  const index = TIERS.findIndex((t) => t.id === tier.id);
-  const below = index > 0 ? TIERS[index - 1] : null;
+  const { catalog } = useBlueprint();
+  const index = catalog.tiers.findIndex((t) => t.id === tier.id);
+  const below = index > 0 ? catalog.tiers[index - 1] : null;
 
   return (
     <article

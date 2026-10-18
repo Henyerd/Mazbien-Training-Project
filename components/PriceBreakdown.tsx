@@ -1,5 +1,8 @@
-import { CURRENCY, DELIVERY_OPTIONS, type Tier } from "@/lib/blueprint-data";
-import { calculatePrice, formatPrice } from "@/lib/blueprint-logic";
+"use client";
+
+import { CURRENCY, type Tier } from "@/lib/blueprint-data";
+import { formatPrice } from "@/lib/blueprint-logic";
+import { useBlueprint } from "./BlueprintProvider";
 
 export default function PriceBreakdown({
   tier,
@@ -10,8 +13,9 @@ export default function PriceBreakdown({
   deliveryId: string;
   headcount: number;
 }) {
+  const { calculatePrice, catalog } = useBlueprint();
   const price = calculatePrice(tier.id, deliveryId, headcount);
-  const delivery = DELIVERY_OPTIONS.find((d) => d.id === deliveryId);
+  const delivery = catalog.deliveryOptions.find((d) => d.id === deliveryId);
 
   return (
     <section

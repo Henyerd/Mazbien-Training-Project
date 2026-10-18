@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CURRENCY } from "@/lib/blueprint-data";
-import { calculatePrice, formatPrice, type Recommendation } from "@/lib/blueprint-logic";
+import { formatPrice, headcountNote, type Recommendation } from "@/lib/blueprint-logic";
 
 export default function MatchPanel({
   recommendation,
@@ -10,7 +10,7 @@ export default function MatchPanel({
   headcount: number;
 }) {
   const { tier, needsExpert, summary } = recommendation;
-  const headcountNote = tier ? calculatePrice(tier.id, "virtual", headcount).headcountNote : null;
+  const note = tier ? headcountNote(headcount) : null;
 
   return (
     <section
@@ -33,7 +33,7 @@ export default function MatchPanel({
               <span className="text-sm text-stone">{CURRENCY}</span>
             </p>
             <p className="mt-3 text-ink">{summary}</p>
-            {headcountNote && <p className="mt-3 text-sm text-stone">{headcountNote}</p>}
+            {note && <p className="mt-3 text-sm text-stone">{note}</p>}
           </>
         ) : (
           <p className="text-ink">

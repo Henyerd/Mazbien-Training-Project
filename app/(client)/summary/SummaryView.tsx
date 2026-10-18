@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useBlueprint } from "@/components/BlueprintProvider";
 import Button from "@/components/Button";
 import ContactFields from "@/components/ContactFields";
 import Container from "@/components/Container";
 import Field, { inputClass } from "@/components/FormField";
 import PriceBreakdown from "@/components/PriceBreakdown";
-import { getAllInclusions } from "@/lib/blueprint-logic";
 import { saveRequest } from "@/lib/request-store";
 import { createRequest } from "@/lib/requests";
 import { contactErrors } from "@/lib/validation";
@@ -21,9 +21,10 @@ import {
 
 export default function SummaryView() {
   const { intake, update } = useIntake();
+  const blueprint = useBlueprint();
   const allowed = useIntakeGuard("recommendation");
   const router = useRouter();
-  const tier = getSelectedTier(intake);
+  const tier = getSelectedTier(blueprint, intake);
   const sent = useRef(false);
 
   // Goals no package covers leave nothing to summarise: go back to the explanation.
@@ -40,7 +41,7 @@ export default function SummaryView() {
   function send(type: "reserved" | "call") {
     if (!canSend || !tier || sent.current) return;
     sent.current = true; // a quick double-click shouldn't save two requests
-    const id = saveRequest(createRequest(intake, tier, type, "summary"));
+    const id = saveRequest(createRequest(blueprint, intake, tier, type, "summary"));
     update({ requestId: id });
     router.push(`/confirmation?type=${type}`);
   }
@@ -86,7 +87,7 @@ export default function SummaryView() {
 
             <h3 className="mt-6 font-bold text-ink">What&apos;s included</h3>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-              {getAllInclusions(tier.id).map((item) => (
+              {blueprint.getAllInclusions(tier.id).map((item) => (
                 <li key={item} className="text-ink">
                   {item}
                 </li>

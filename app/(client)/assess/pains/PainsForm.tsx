@@ -6,19 +6,20 @@ import Button from "@/components/Button";
 import CheckCard from "@/components/CheckCard";
 import Container from "@/components/Container";
 import Field, { inputClass } from "@/components/FormField";
+import { useBlueprint } from "@/components/BlueprintProvider";
 import StepProgress from "@/components/StepProgress";
-import { BLOCKERS, COPY, DATA_SAFETY_BLOCKER, MAX_PAINS, PAINS } from "@/lib/blueprint-data";
-import { recommend } from "@/lib/blueprint-logic";
+import { BLOCKERS, COPY, DATA_SAFETY_BLOCKER, MAX_PAINS } from "@/lib/blueprint-data";
 import { painsDone, parseHeadcount, useIntake, useIntakeGuard } from "../../intake-context";
 import MatchPanel from "../MatchPanel";
 
 export default function PainsForm() {
   const { intake, update } = useIntake();
+  const { catalog, recommend } = useBlueprint();
   const allowed = useIntakeGuard("pains");
   const router = useRouter();
   const recommendation = useMemo(
     () => recommend(intake.pains, intake.handsOn),
-    [intake.pains, intake.handsOn],
+    [recommend, intake.pains, intake.handsOn],
   );
 
   if (!allowed) return null;
@@ -65,7 +66,7 @@ export default function PainsForm() {
           <fieldset>
             <legend className="text-xl font-bold text-ink">Pick up to {MAX_PAINS}.</legend>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              {PAINS.map((pain) => {
+              {catalog.pains.map((pain) => {
                 const checked = intake.pains.includes(pain.id);
                 return (
                   <CheckCard

@@ -1,10 +1,11 @@
-// Clearly fictional requests so the admin list isn't empty. Prices are worked
-// out from the package data, not typed in.
+// Clearly fictional requests so the admin list isn't empty. Each one keeps the
+// starting price it was quoted, like a real request will once requests are
+// saved to the database.
 
-import type { DELIVERY_OPTIONS, TierId } from "./blueprint-data";
-import { priceFor, type QuoteRequest } from "./requests";
+import type { TierId } from "./blueprint-data";
+import type { QuoteRequest } from "./requests";
 
-type Delivery = (typeof DELIVERY_OPTIONS)[number]["id"];
+type Delivery = "virtual" | "in-person";
 
 function sample(
   id: string,
@@ -23,6 +24,7 @@ function sample(
     handsOn: TierId;
     tier: TierId;
     delivery: Delivery;
+    startingPrice: number;
     aiUse: string;
     success?: string;
     tried?: string;
@@ -54,7 +56,7 @@ function sample(
     tried: fields.tried ?? "",
     delivery: fields.delivery,
     tier: fields.tier,
-    startingPrice: priceFor(fields.tier, fields.delivery, fields.headcount),
+    startingPrice: fields.startingPrice,
     addOns: fields.addOns ?? [],
     consultantNotes: fields.consultantNotes ?? "",
   };
@@ -72,6 +74,7 @@ export const SAMPLE_REQUESTS: QuoteRequest[] = [
     handsOn: "silver",
     tier: "silver",
     delivery: "virtual",
+    startingPrice: 225,
     aiUse: "A few people try tools like ChatGPT",
     success: "We'd like examples that suit social media content.",
   }),
@@ -86,6 +89,7 @@ export const SAMPLE_REQUESTS: QuoteRequest[] = [
     handsOn: "gold",
     tier: "gold",
     delivery: "in-person",
+    startingPrice: 795,
     aiUse: "Not using AI yet",
   }),
   sample("sample-c", "Sample Co. C", "Casey Demo", {
@@ -99,6 +103,7 @@ export const SAMPLE_REQUESTS: QuoteRequest[] = [
     handsOn: "silver",
     tier: "silver",
     delivery: "virtual",
+    startingPrice: 225,
     aiUse: "We use AI regularly",
     addOns: ["industry"],
     consultantNotes: "Agreed to add an industry examples workshop.",
@@ -114,6 +119,7 @@ export const SAMPLE_REQUESTS: QuoteRequest[] = [
     handsOn: "bronze",
     tier: "bronze",
     delivery: "virtual",
+    startingPrice: 135,
     aiUse: "Not using AI yet",
   }),
   sample("sample-e", "Sample Co. E", "Taylor Sample", {
@@ -128,6 +134,7 @@ export const SAMPLE_REQUESTS: QuoteRequest[] = [
     handsOn: "bronze",
     tier: "bronze",
     delivery: "virtual",
+    startingPrice: 135,
     aiUse: "A few people try tools like ChatGPT",
     success: "Everyone can draft their own routine documents.",
   }),
@@ -142,6 +149,7 @@ export const SAMPLE_REQUESTS: QuoteRequest[] = [
     handsOn: "gold",
     tier: "gold",
     delivery: "in-person",
+    startingPrice: 795,
     aiUse: "We use AI regularly",
   }),
 ];

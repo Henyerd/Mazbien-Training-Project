@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Container from "@/components/Container";
 import StatusPill from "@/components/StatusPill";
-import { getTier } from "@/lib/blueprint-logic";
+import { useBlueprint } from "@/components/BlueprintProvider";
 import { CURRENCY } from "@/lib/blueprint-data";
 import { formatPrice } from "@/lib/blueprint-logic";
 import { clearDemoRequests, useAllRequests } from "@/lib/request-store";
@@ -14,6 +14,7 @@ const th = "px-4 py-3 text-left text-sm font-bold text-stone";
 const td = "px-4 py-4 align-top";
 
 export default function QuotesList() {
+  const { getTier } = useBlueprint();
   const { ready, saved, all } = useAllRequests();
   const router = useRouter();
 
@@ -78,7 +79,7 @@ export default function QuotesList() {
                   </td>
                   <td className={td}>{request.team || "—"}</td>
                   <td className={td}>{request.headcount ?? "—"}</td>
-                  <td className={td}>{request.tier ? getTier(request.tier).name : "Custom plan"}</td>
+                  <td className={td}>{request.tier ? (getTier(request.tier)?.name ?? request.tier) : "Custom plan"}</td>
                   <td className={`${td} whitespace-nowrap`}>
                     {request.startingPrice !== null
                       ? `${formatPrice(request.startingPrice)} ${CURRENCY}`

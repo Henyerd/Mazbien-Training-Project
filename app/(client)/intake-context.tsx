@@ -2,8 +2,8 @@
 
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { TIERS, type Tier } from "@/lib/blueprint-data";
-import { recommend } from "@/lib/blueprint-logic";
+import type { Tier } from "@/lib/blueprint-data";
+import type { Blueprint } from "@/lib/blueprint-logic";
 
 // The client's answers across the intake steps. Kept in sessionStorage so a
 // refresh doesn't wipe them. Every storage access is wrapped in try/catch, and
@@ -194,8 +194,10 @@ export function hasCompleteIntake(intake: Intake): boolean {
 }
 
 /** The package the client picked, or the recommended one if they haven't picked. Null if none fits. */
-export function getSelectedTier(intake: Intake): Tier | null {
-  return TIERS.find((t) => t.id === intake.tier) ?? recommend(intake.pains, intake.handsOn).tier;
+export function getSelectedTier(blueprint: Blueprint, intake: Intake): Tier | null {
+  return (
+    blueprint.getTier(intake.tier) ?? blueprint.recommend(intake.pains, intake.handsOn).tier
+  );
 }
 
 /**

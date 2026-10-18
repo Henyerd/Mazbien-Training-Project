@@ -3,16 +3,12 @@
 
 import type { Intake } from "@/app/(client)/intake-context";
 import {
-  COPY,
-  DELIVERY_OPTIONS,
   BLOCKERS,
   HANDS_ON_OPTIONS,
-  INCLUDED_HEADCOUNT,
-  PAINS,
   type Tier,
   type TierId,
 } from "./blueprint-data";
-import { availableAddOns, calculatePrice, getTier } from "./blueprint-logic";
+import { headcountNote, type Blueprint } from "./blueprint-logic";
 
 export const STATUSES = ["New", "Contacted", "Confirmed", "Lost"] as const;
 export type RequestStatus = (typeof STATUSES)[number];
@@ -60,6 +56,7 @@ function newId(): string {
 
 /** Snapshot the client's answers into a new request with status "New". */
 export function createRequest(
+  blueprint: Blueprint,
   intake: Intake,
   tier: Tier | null,
   type: QuoteRequest["type"],
@@ -91,16 +88,11 @@ export function createRequest(
     tier: tier?.id ?? null,
     startingPrice:
       tier && intake.delivery
-        ? calculatePrice(tier.id, intake.delivery, headcount ?? 1).total
+        ? blueprint.calculatePrice(tier.id, intake.delivery, headcount ?? 1).total
         : null,
     addOns: [],
     consultantNotes: "",
   };
-}
-
-/** Starting price for a tier and delivery option (no add-ons). */
-export function priceFor(tier: TierId, delivery: string, headcount: number): number {
-  return calculatePrice(tier, delivery, headcount).total;
 }
 
 export interface Quote {
@@ -114,11 +106,11 @@ export interface Quote {
 }
 
 /** The consultant's quote: package, delivery, and any add-ons applied. Null for custom-plan requests. */
-export function getQuote(request: QuoteRequest): Quote | null {
-  if (!request.tier) return null;
-  const tier = getTier(request.tier);
-  const delivery = DELIVERY_OPTIONS.find((d) => d.id === request.delivery);
-  const addOns = availableAddOns(tier.id).filter((a) => request.addOns.includes(a.id));
+export function getQuote(blueprint: Blueprint, request: QuoteRequest): Quote | null {
+  const tier = request.tier ? blueprint.getTier(request.tier) : null;
+  if (!tier) return null;
+  const delivery = blueprint.catalog.deliveryOptions.find((d) => d.id === request.delivery);
+  const addOns = blueprint.availableAddOns(tier.id).filter((a) => request.addOns.includes(a.id));
   const deliveryFee = delivery?.fee ?? 0;
   return {
     tier,
@@ -127,15 +119,12 @@ export function getQuote(request: QuoteRequest): Quote | null {
     delivery: deliveryFee,
     addOns,
     total: tier.basePrice + deliveryFee + addOns.reduce((sum, a) => sum + a.price, 0),
-    headcountNote:
-      request.headcount !== null && request.headcount > INCLUDED_HEADCOUNT
-        ? COPY.headcountNote
-        : null,
+    headcountNote: request.headcount !== null ? headcountNote(request.headcount) : null,
   };
 }
 
-export function painLabels(painIds: string[]): string[] {
-  return PAINS.filter((p) => painIds.includes(p.id)).map((p) => p.label);
+export function painLabels(blueprint: Blueprint, painIds: string[]): string[] {
+  return blueprint.catalog.pains.filter((p) => painIds.includes(p.id)).map((p) => p.label);
 }
 
 export function blockerLabels(blockerIds: string[]): string[] {
@@ -144,10 +133,6 @@ export function blockerLabels(blockerIds: string[]): string[] {
 
 export function handsOnLabel(id: string): string {
   return HANDS_ON_OPTIONS.find((o) => o.id === id)?.label ?? "Not given";
-}
-
-export function deliveryLabel(id: string): string {
-  return DELIVERY_OPTIONS.find((d) => d.id === id)?.label ?? "Not chosen";
 }
 
 export function formatDate(iso: string): string {

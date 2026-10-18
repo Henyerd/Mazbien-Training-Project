@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useBlueprint } from "@/components/BlueprintProvider";
 import Button from "@/components/Button";
 import ContactFields from "@/components/ContactFields";
 import Container from "@/components/Container";
@@ -13,6 +14,7 @@ import { useIntake } from "../intake-context";
 
 export default function ExpertForm() {
   const { intake, update } = useIntake();
+  const blueprint = useBlueprint();
   const router = useRouter();
   const errors = contactErrors(intake.contactName, intake.contactEmail);
   const canSend = !errors.name && !errors.email;
@@ -23,7 +25,7 @@ export default function ExpertForm() {
     if (!canSend || sent.current) return;
     sent.current = true; // a quick double-click shouldn't save two requests
     // A custom-plan request has no package or price, whatever the client answered earlier.
-    const id = saveRequest(createRequest(intake, null, "call", "expert"));
+    const id = saveRequest(createRequest(blueprint, intake, null, "call", "expert"));
     update({ requestId: id });
     router.push("/confirmation?type=call");
   }

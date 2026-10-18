@@ -1,15 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useBlueprint } from "@/components/BlueprintProvider";
 import Container from "@/components/Container";
 import Field, { Select, inputClass } from "@/components/FormField";
 import StatusPill from "@/components/StatusPill";
 import { CURRENCY } from "@/lib/blueprint-data";
-import { availableAddOns, formatPrice } from "@/lib/blueprint-logic";
+import { formatPrice } from "@/lib/blueprint-logic";
 import { updateRequest, useRequest } from "@/lib/request-store";
 import {
   STATUSES,
-  deliveryLabel,
   formatDate,
   getQuote,
   blockerLabels,
@@ -33,6 +33,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 export default function QuoteDetail({ id }: { id: string }) {
+  const blueprint = useBlueprint();
   const { ready, request } = useRequest(id);
 
   const back = (
@@ -56,8 +57,8 @@ export default function QuoteDetail({ id }: { id: string }) {
     );
   }
 
-  const quote = getQuote(request);
-  const pains = painLabels(request.pains).map((label) =>
+  const quote = getQuote(blueprint, request);
+  const pains = painLabels(blueprint, request.pains).map((label) =>
     label === "Something else" && request.painOther ? `Something else: ${request.painOther}` : label,
   );
   const blockers = blockerLabels(request.blockers).map((label) =>
@@ -126,7 +127,7 @@ export default function QuoteDetail({ id }: { id: string }) {
               <Row label="AI use today">{request.aiUse || "Not given"}</Row>
               <Row label="3-month success">{request.success || "Nothing added"}</Row>
               <Row label="Tried before">{request.tried || "Nothing added"}</Row>
-              <Row label="Delivery">{deliveryLabel(request.delivery)}</Row>
+              <Row label="Delivery">{blueprint.deliveryLabel(request.delivery)}</Row>
             </dl>
           </section>
 
@@ -171,7 +172,7 @@ export default function QuoteDetail({ id }: { id: string }) {
                     Single modules from higher packages, tailored to the client&apos;s industry.
                   </p>
                   <div className="mt-4 space-y-3">
-                    {availableAddOns(quote.tier.id).map((addOn) => (
+                    {blueprint.availableAddOns(quote.tier.id).map((addOn) => (
                       <label
                         key={addOn.id}
                         className="flex cursor-pointer items-start gap-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-navy"

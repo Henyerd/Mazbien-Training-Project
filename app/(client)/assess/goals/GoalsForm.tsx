@@ -3,22 +3,24 @@
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/Button";
+import { useBlueprint } from "@/components/BlueprintProvider";
 import Container from "@/components/Container";
 import Field, { inputClass } from "@/components/FormField";
 import RadioCard from "@/components/RadioCard";
 import StepProgress from "@/components/StepProgress";
-import { AI_USE_OPTIONS, DELIVERY_OPTIONS, HANDS_ON_OPTIONS } from "@/lib/blueprint-data";
-import { formatPrice, recommend } from "@/lib/blueprint-logic";
+import { AI_USE_OPTIONS, HANDS_ON_OPTIONS } from "@/lib/blueprint-data";
+import { formatPrice } from "@/lib/blueprint-logic";
 import { parseHeadcount, useIntake, useIntakeGuard } from "../../intake-context";
 import MatchPanel from "../MatchPanel";
 
 export default function GoalsForm() {
   const { intake, update } = useIntake();
+  const { catalog, recommend } = useBlueprint();
   const allowed = useIntakeGuard("goals");
   const router = useRouter();
   const recommendation = useMemo(
     () => recommend(intake.pains, intake.handsOn),
-    [intake.pains, intake.handsOn],
+    [recommend, intake.pains, intake.handsOn],
   );
 
   if (!allowed) return null;
@@ -49,7 +51,7 @@ export default function GoalsForm() {
           <fieldset>
             <legend className="text-xl font-bold text-ink">How hands-on should the training be?</legend>
             <div className="mt-4 space-y-3">
-              {HANDS_ON_OPTIONS.map((option) => (
+              {HANDS_ON_OPTIONS.filter((o) => catalog.tiers.some((t) => t.id === o.id)).map((option) => (
                 <RadioCard
                   key={option.id}
                   name="hands-on"
@@ -107,7 +109,7 @@ export default function GoalsForm() {
               How would you like the training delivered?
             </legend>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              {DELIVERY_OPTIONS.map((option) => (
+              {catalog.deliveryOptions.map((option) => (
                 <RadioCard
                   key={option.id}
                   name="delivery"
