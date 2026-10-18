@@ -16,11 +16,15 @@ function sample(
     date: string;
     team: string;
     headcount: number;
-    goals: string[];
+    pains: string[];
+    painOther?: string;
+    blockers?: string[];
+    handsOn: TierId;
     tier: TierId;
     delivery: Delivery;
     aiUse: string;
-    notes?: string;
+    success?: string;
+    tried?: string;
     addOns?: string[];
     consultantNotes?: string;
   },
@@ -39,9 +43,13 @@ function sample(
     company,
     team: fields.team,
     headcount: fields.headcount,
-    goals: fields.goals,
-    notes: fields.notes ?? "",
+    pains: fields.pains,
+    painOther: fields.painOther ?? "",
+    blockers: fields.blockers ?? [],
+    handsOn: fields.handsOn,
     aiUse: fields.aiUse,
+    success: fields.success ?? "",
+    tried: fields.tried ?? "",
     delivery: fields.delivery,
     tier: fields.tier,
     startingPrice: priceFor(fields.tier, fields.delivery, fields.headcount),
@@ -57,11 +65,13 @@ export const SAMPLE_REQUESTS: QuoteRequest[] = [
     date: "2026-10-05",
     team: "Marketing",
     headcount: 4,
-    goals: ["writing", "video"],
+    pains: ["writing", "video"],
+    blockers: ["no-time"],
+    handsOn: "silver",
     tier: "silver",
     delivery: "virtual",
     aiUse: "A few people try tools like ChatGPT",
-    notes: "We'd like examples that suit social media content.",
+    success: "We'd like examples that suit social media content.",
   }),
   sample("sample-b", "Sample Co. B", "Riley Placeholder", {
     type: "reserved",
@@ -69,7 +79,9 @@ export const SAMPLE_REQUESTS: QuoteRequest[] = [
     date: "2026-10-04",
     team: "Operations",
     headcount: 12,
-    goals: ["ai-basics", "custom-chatbot"],
+    pains: ["customer-questions", "writing"],
+    blockers: ["start", "data-safety"],
+    handsOn: "gold",
     tier: "gold",
     delivery: "in-person",
     aiUse: "Not using AI yet",
@@ -80,7 +92,9 @@ export const SAMPLE_REQUESTS: QuoteRequest[] = [
     date: "2026-10-01",
     team: "Customer Service",
     headcount: 5,
-    goals: ["ai-basics", "chatbot-basics"],
+    pains: ["writing", "audio"],
+    blockers: ["didnt-stick"],
+    handsOn: "silver",
     tier: "silver",
     delivery: "virtual",
     aiUse: "We use AI regularly",
@@ -93,7 +107,9 @@ export const SAMPLE_REQUESTS: QuoteRequest[] = [
     date: "2026-09-26",
     team: "Sales",
     headcount: 3,
-    goals: ["images"],
+    pains: ["visuals"],
+    blockers: ["leadership"],
+    handsOn: "bronze",
     tier: "bronze",
     delivery: "virtual",
     aiUse: "Not using AI yet",
@@ -104,11 +120,14 @@ export const SAMPLE_REQUESTS: QuoteRequest[] = [
     date: "2026-09-24",
     team: "HR",
     headcount: 8,
-    goals: ["ai-basics", "writing"],
+    pains: ["writing", "other"],
+    painOther: "Translating internal policies into plain language",
+    blockers: ["start"],
+    handsOn: "bronze",
     tier: "bronze",
     delivery: "virtual",
     aiUse: "A few people try tools like ChatGPT",
-    notes: "Larger group than the standard package covers.",
+    success: "Everyone can draft their own routine documents.",
   }),
   sample("sample-f", "Sample Co. F", "Avery Fictional", {
     type: "reserved",
@@ -116,7 +135,9 @@ export const SAMPLE_REQUESTS: QuoteRequest[] = [
     date: "2026-09-22",
     team: "Leadership",
     headcount: 6,
-    goals: ["opportunities", "marketing"],
+    pains: ["opportunities", "marketing"],
+    blockers: [],
+    handsOn: "gold",
     tier: "gold",
     delivery: "in-person",
     aiUse: "We use AI regularly",

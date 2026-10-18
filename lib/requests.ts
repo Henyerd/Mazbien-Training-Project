@@ -5,8 +5,10 @@ import type { Intake } from "@/app/(client)/intake-context";
 import {
   COPY,
   DELIVERY_OPTIONS,
-  GOALS,
+  BLOCKERS,
+  HANDS_ON_OPTIONS,
   INCLUDED_HEADCOUNT,
+  PAINS,
   type Tier,
   type TierId,
 } from "./blueprint-data";
@@ -31,9 +33,13 @@ export interface QuoteRequest {
   company: string;
   team: string;
   headcount: number | null;
-  goals: string[];
-  notes: string;
+  pains: string[]; // PAINS ids
+  painOther: string;
+  blockers: string[]; // BLOCKERS ids
+  handsOn: string; // a TierId, or "" if never chosen
   aiUse: string;
+  success: string;
+  tried: string;
   delivery: string; // a DeliveryOption id, or "" if never chosen
   // The package and the starting price the client saw (before any add-ons)
   tier: TierId | null;
@@ -72,9 +78,13 @@ export function createRequest(
     company: intake.company.trim(),
     team: intake.team,
     headcount,
-    goals: intake.goals,
-    notes: intake.notes.trim(),
+    pains: intake.pains,
+    painOther: intake.pains.includes("other") ? intake.painOther.trim() : "",
+    blockers: intake.blockers,
+    handsOn: intake.handsOn,
     aiUse: intake.aiUse,
+    success: intake.success.trim(),
+    tried: intake.tried.trim(),
     delivery: intake.delivery,
     tier: tier?.id ?? null,
     startingPrice:
@@ -122,8 +132,16 @@ export function getQuote(request: QuoteRequest): Quote | null {
   };
 }
 
-export function goalLabels(goalIds: string[]): string[] {
-  return GOALS.filter((g) => goalIds.includes(g.id)).map((g) => g.label);
+export function painLabels(painIds: string[]): string[] {
+  return PAINS.filter((p) => painIds.includes(p.id)).map((p) => p.label);
+}
+
+export function blockerLabels(blockerIds: string[]): string[] {
+  return BLOCKERS.filter((b) => blockerIds.includes(b.id)).map((b) => b.label);
+}
+
+export function handsOnLabel(id: string): string {
+  return HANDS_ON_OPTIONS.find((o) => o.id === id)?.label ?? "Not given";
 }
 
 export function deliveryLabel(id: string): string {

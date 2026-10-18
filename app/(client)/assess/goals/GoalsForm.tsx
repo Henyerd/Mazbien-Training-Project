@@ -5,84 +5,142 @@ import { useRouter } from "next/navigation";
 import Button from "@/components/Button";
 import Container from "@/components/Container";
 import Field, { inputClass } from "@/components/FormField";
-import GoalCard from "@/components/GoalCard";
+import RadioCard from "@/components/RadioCard";
 import StepProgress from "@/components/StepProgress";
-import { GOALS } from "@/lib/blueprint-data";
-import { recommend } from "@/lib/blueprint-logic";
+import { AI_USE_OPTIONS, DELIVERY_OPTIONS, HANDS_ON_OPTIONS } from "@/lib/blueprint-data";
+import { formatPrice, recommend } from "@/lib/blueprint-logic";
 import { parseHeadcount, useIntake, useIntakeGuard } from "../../intake-context";
-import MatchPanel from "./MatchPanel";
+import MatchPanel from "../MatchPanel";
 
 export default function GoalsForm() {
   const { intake, update } = useIntake();
   const allowed = useIntakeGuard("goals");
   const router = useRouter();
-  const recommendation = useMemo(() => recommend(intake.goals), [intake.goals]);
+  const recommendation = useMemo(
+    () => recommend(intake.pains, intake.handsOn),
+    [intake.pains, intake.handsOn],
+  );
 
   if (!allowed) return null;
 
-  function toggle(id: string, checked: boolean) {
-    // Changing goals clears any package picked earlier, so the new recommendation applies.
-    update((prev) => ({
-      goals: checked ? [...prev.goals.filter((g) => g !== id), id] : prev.goals.filter((g) => g !== id),
-      tier: "",
-    }));
-  }
+  const complete = intake.handsOn !== "" && intake.aiUse !== "" && intake.delivery !== "";
+  const missing = [
+    intake.handsOn === "" && "how hands-on the training should be",
+    intake.aiUse === "" && "how comfortable your team is with AI",
+    intake.delivery === "" && "how you would like it delivered",
+  ].filter(Boolean);
 
-  const hasGoals = intake.goals.length > 0;
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (complete) router.push("/recommendation");
+  }
 
   return (
     <Container className="py-10 sm:py-14">
-      <StepProgress current={2} />
-      <h1 id="goals-heading" className="mt-6 text-3xl font-bold text-ink sm:text-4xl">
-        What do you want your team to be able to do?
-      </h1>
-      <p className="mt-3 text-lg text-ink">Pick everything that applies.</p>
+      <StepProgress current={3} />
+      <h1 className="mt-6 text-3xl font-bold text-ink sm:text-4xl">Your goals and delivery</h1>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-        <div
-          role="group"
-          aria-labelledby="goals-heading"
-          className="grid gap-4 sm:grid-cols-2 lg:col-start-1"
-        >
-          {GOALS.map((goal) => (
-            <GoalCard
-              key={goal.id}
-              goal={goal}
-              checked={intake.goals.includes(goal.id)}
-              onChange={(checked) => toggle(goal.id, checked)}
-            />
-          ))}
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start"
+      >
+        <div className="space-y-10 lg:col-start-1">
+          <fieldset>
+            <legend className="text-xl font-bold text-ink">How hands-on should the training be?</legend>
+            <div className="mt-4 space-y-3">
+              {HANDS_ON_OPTIONS.map((option) => (
+                <RadioCard
+                  key={option.id}
+                  name="hands-on"
+                  value={option.id}
+                  label={option.label}
+                  checked={intake.handsOn === option.id}
+                  // Changing this can change the recommendation, so clear any package picked earlier.
+                  onChange={() => update({ handsOn: option.id, tier: "" })}
+                />
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="text-xl font-bold text-ink">
+              How comfortable is your team with AI today?
+            </legend>
+            <div className="mt-4 space-y-3">
+              {AI_USE_OPTIONS.map((option) => (
+                <RadioCard
+                  key={option}
+                  name="ai-use"
+                  value={option}
+                  label={option}
+                  checked={intake.aiUse === option}
+                  onChange={() => update({ aiUse: option })}
+                />
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="space-y-6">
+            <Field id="success" label="What would success look like in 3 months?" optional>
+              <textarea
+                id="success"
+                rows={3}
+                value={intake.success}
+                onChange={(e) => update({ success: e.target.value })}
+                className={inputClass}
+              />
+            </Field>
+            <Field id="tried" label="Anything you've tried that didn't work?" optional>
+              <textarea
+                id="tried"
+                rows={3}
+                value={intake.tried}
+                onChange={(e) => update({ tried: e.target.value })}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+
+          <fieldset>
+            <legend className="text-xl font-bold text-ink">
+              How would you like the training delivered?
+            </legend>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {DELIVERY_OPTIONS.map((option) => (
+                <RadioCard
+                  key={option.id}
+                  name="delivery"
+                  value={option.id}
+                  label={option.label}
+                  detail={option.fee === 0 ? "Included" : `+${formatPrice(option.fee)}`}
+                  checked={intake.delivery === option.id}
+                  onChange={() => update({ delivery: option.id })}
+                />
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="flex flex-wrap items-center gap-4">
+            <Button href="/assess/pains" variant="secondary">
+              Back
+            </Button>
+            <Button type="submit" disabled={!complete}>
+              See my recommendation
+            </Button>
+            {!complete && (
+              <p className="text-sm text-stone">Choose {missing.join(", ")} to continue.</p>
+            )}
+          </div>
         </div>
 
-        <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <aside className="lg:col-start-2 lg:row-start-1">
           <MatchPanel
             recommendation={recommendation}
             headcount={parseHeadcount(intake.headcount) ?? 1}
           />
         </aside>
-
-        <div className="space-y-6 lg:col-start-1">
-          <Field id="notes" label="Anything else we should know?" optional>
-            <textarea
-              id="notes"
-              rows={4}
-              value={intake.notes}
-              onChange={(e) => update({ notes: e.target.value })}
-              className={inputClass}
-            />
-          </Field>
-
-          <div className="flex flex-wrap items-center gap-4">
-            <Button href="/assess/team" variant="secondary">
-              Back
-            </Button>
-            <Button disabled={!hasGoals} onClick={() => router.push("/assess/details")}>
-              Continue
-            </Button>
-            {!hasGoals && <p className="text-sm text-stone">Pick at least one goal to continue.</p>}
-          </div>
-        </div>
-      </div>
+      </form>
     </Container>
   );
 }

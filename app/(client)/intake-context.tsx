@@ -13,9 +13,13 @@ export interface Intake {
   team: string;
   headcount: string; // kept as text so the input can be edited freely
   company: string;
-  goals: string[];
-  notes: string;
+  pains: string[]; // up to 3 PAINS ids
+  painOther: string; // required when the "Something else" pain is picked
+  blockers: string[]; // BLOCKERS ids, context for the consultant
+  handsOn: string; // a TierId, or "" until chosen
   aiUse: string;
+  success: string; // what success looks like in 3 months
+  tried: string; // anything tried that didn't work
   delivery: string; // a DeliveryOption id, or "" until chosen
   tier: string; // the package picked on /recommendation, or "" to use the recommended one
   contactName: string;
@@ -29,9 +33,13 @@ export const EMPTY_INTAKE: Intake = {
   team: "",
   headcount: "",
   company: "",
-  goals: [],
-  notes: "",
+  pains: [],
+  painOther: "",
+  blockers: [],
+  handsOn: "",
   aiUse: "",
+  success: "",
+  tried: "",
   delivery: "",
   tier: "",
   contactName: "",
@@ -87,12 +95,19 @@ function parse(raw: string | null): Intake {
   if (!raw) return EMPTY_INTAKE;
   try {
     const data = JSON.parse(raw);
+    // Keep only known fields, so answers saved by an older version don't leak in.
+    const known = Object.fromEntries(
+      Object.keys(EMPTY_INTAKE)
+        .filter((key) => key in data)
+        .map((key) => [key, data[key]]),
+    );
+    const strings = (value: unknown) =>
+      Array.isArray(value) ? value.filter((v: unknown) => typeof v === "string") : [];
     return {
       ...EMPTY_INTAKE,
-      ...data,
-      goals: Array.isArray(data.goals)
-        ? data.goals.filter((g: unknown) => typeof g === "string")
-        : [],
+      ...known,
+      pains: strings(data.pains),
+      blockers: strings(data.blockers),
     };
   } catch {
     return EMPTY_INTAKE;
@@ -148,15 +163,26 @@ export function parseHeadcount(text: string): number | null {
 }
 
 // Each page needs the answers from the steps before it.
-export type IntakeStage = "goals" | "details" | "recommendation";
+export type IntakeStage = "pains" | "goals" | "recommendation";
+
+function teamDone(intake: Intake): boolean {
+  return intake.team !== "" && parseHeadcount(intake.headcount) !== null;
+}
+
+/** At least one pain, and a description when "Something else" is picked. */
+export function painsDone(intake: Intake): boolean {
+  if (intake.pains.length === 0) return false;
+  return !intake.pains.includes("other") || intake.painOther.trim() !== "";
+}
+
+function goalsDone(intake: Intake): boolean {
+  return intake.handsOn !== "" && intake.aiUse !== "" && intake.delivery !== "";
+}
 
 function meetsStage(intake: Intake, stage: IntakeStage): boolean {
-  const teamDone = intake.team !== "" && parseHeadcount(intake.headcount) !== null;
-  const goalsDone = intake.goals.length > 0;
-  const detailsDone = intake.aiUse !== "" && intake.delivery !== "";
-  if (stage === "goals") return teamDone;
-  if (stage === "details") return teamDone && goalsDone;
-  return teamDone && goalsDone && detailsDone;
+  if (stage === "pains") return teamDone(intake);
+  if (stage === "goals") return teamDone(intake) && painsDone(intake);
+  return teamDone(intake) && painsDone(intake) && goalsDone(intake);
 }
 
 /** True when every intake step has been answered. */
@@ -166,7 +192,7 @@ export function hasCompleteIntake(intake: Intake): boolean {
 
 /** The package the client picked, or the recommended one if they haven't picked. Null if none fits. */
 export function getSelectedTier(intake: Intake): Tier | null {
-  return TIERS.find((t) => t.id === intake.tier) ?? recommend(intake.goals).tier;
+  return TIERS.find((t) => t.id === intake.tier) ?? recommend(intake.pains, intake.handsOn).tier;
 }
 
 /**

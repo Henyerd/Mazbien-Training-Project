@@ -29,7 +29,7 @@ export default function TeamForm() {
       setTouched({ team: true, headcount: true });
       return;
     }
-    router.push("/assess/goals");
+    router.push("/assess/pains");
   }
 
   return (

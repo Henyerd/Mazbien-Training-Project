@@ -1,4 +1,4 @@
-// All package, goal, and pricing data lives here. Pages import from this file.
+// All package, pain, and pricing data lives here. Pages import from this file.
 // Prices are sample placeholders in CAD.
 
 export const CURRENCY = "CAD";
@@ -61,26 +61,55 @@ export const TIERS: Tier[] = [
   },
 ];
 
-export interface Goal {
+export type PainKind = "package" | "expert" | "other";
+
+export interface Pain {
   id: string;
   label: string;
-  /** The inclusion that covers this goal, or null if no package covers it. */
+  /** The module that fixes this pain, or null if no package covers it. */
   inclusion: string | null;
-  tier: TierId | "expert";
+  /** The package that includes that module. Null for the expert and "something else" pains. */
+  tier: TierId | null;
+  kind: PainKind;
 }
 
-export const GOALS: Goal[] = [
-  { id: "ai-basics", label: "Understand what AI is and how to use it safely", inclusion: "Introduction to AI", tier: "bronze" },
-  { id: "images", label: "Create images and visuals with AI", inclusion: "AI Art & Image Creation", tier: "bronze" },
-  { id: "writing", label: "Write better content with AI", inclusion: "Creative Storytelling with AI", tier: "bronze" },
-  { id: "video", label: "Create videos with AI", inclusion: "AI Video Creation", tier: "silver" },
-  { id: "audio", label: "Produce audio or podcast content", inclusion: "AI Audio & Podcast Creation", tier: "silver" },
-  { id: "chatbot-basics", label: "Understand chatbots and AI assistants", inclusion: "Introduction to Chatbots", tier: "silver" },
-  { id: "custom-chatbot", label: "Build our own custom chatbot", inclusion: "Build a Custom Chatbot", tier: "gold" },
-  { id: "website", label: "Build or update a website with AI", inclusion: "Website Creation with AI", tier: "gold" },
-  { id: "marketing", label: "Run marketing content at scale", inclusion: "AI Content Creation", tier: "gold" },
-  { id: "opportunities", label: "Use AI to find new business opportunities", inclusion: "Digital Entrepreneurship", tier: "gold" },
-  { id: "advanced", label: "AI agents, governance, policy, or company data", inclusion: null, tier: "expert" },
+export const MAX_PAINS = 3;
+
+export const PAINS: Pain[] = [
+  { id: "writing", label: "Writing emails, reports and documents", inclusion: "Creative Storytelling with AI", tier: "bronze", kind: "package" },
+  { id: "visuals", label: "Making visuals for presentations or social media", inclusion: "AI Art & Image Creation", tier: "bronze", kind: "package" },
+  { id: "video", label: "Producing video content", inclusion: "AI Video Creation", tier: "silver", kind: "package" },
+  { id: "audio", label: "Audio, podcasts or voiceovers", inclusion: "AI Audio & Podcast Creation", tier: "silver", kind: "package" },
+  { id: "customer-questions", label: "Answering the same customer questions over and over", inclusion: "Build a Custom Chatbot", tier: "gold", kind: "package" },
+  { id: "website", label: "Keeping our website up to date", inclusion: "Website Creation with AI", tier: "gold", kind: "package" },
+  { id: "marketing", label: "Keeping up with marketing content", inclusion: "AI Content Creation", tier: "gold", kind: "package" },
+  { id: "opportunities", label: "Finding new business opportunities", inclusion: "Digital Entrepreneurship", tier: "gold", kind: "package" },
+  { id: "expert", label: "Automating whole workflows or working with company data", inclusion: null, tier: null, kind: "expert" },
+  { id: "other", label: "Something else", inclusion: null, tier: null, kind: "other" },
+];
+
+/** What has held the team back from using AI. Context for the consultant only. */
+export const BLOCKERS = [
+  { id: "start", label: "Don't know where to start" },
+  { id: "data-safety", label: "Worried about data safety" },
+  { id: "didnt-stick", label: "Tried it and it didn't stick" },
+  { id: "no-time", label: "No time to learn" },
+  { id: "leadership", label: "Leadership isn't sold yet" },
+];
+
+export const DATA_SAFETY_BLOCKER = "data-safety";
+
+export interface HandsOnOption {
+  id: TierId;
+  label: string;
+  /** Finishes "you want to …" in the recommendation reasons. */
+  phrase: string;
+}
+
+export const HANDS_ON_OPTIONS: HandsOnOption[] = [
+  { id: "bronze", label: "Understand the basics", phrase: "understand the basics" },
+  { id: "silver", label: "Make things with AI", phrase: "make things with AI" },
+  { id: "gold", label: "Build our own tools", phrase: "build your own tools" },
 ];
 
 export interface DeliveryOption {
@@ -125,5 +154,6 @@ export const COPY = {
   headcountNote:
     "Pricing shown covers up to 5 people. Your consultant will confirm pricing for your team size.",
   addOnsNote: "Your consultant may tailor this with add-ons for your industry.",
+  dataSafetyNote: "A Mazbien expert can walk you through keeping your data safe.",
   samplePricesNote: "Prices are sample placeholders. All prices are in CAD.",
 };

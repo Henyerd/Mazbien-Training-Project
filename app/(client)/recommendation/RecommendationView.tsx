@@ -8,7 +8,7 @@ import Container from "@/components/Container";
 import PriceBreakdown from "@/components/PriceBreakdown";
 import TierCard from "@/components/TierCard";
 import { TIERS } from "@/lib/blueprint-data";
-import { recommend, uncoveredGoals } from "@/lib/blueprint-logic";
+import { recommend, uncoveredPains } from "@/lib/blueprint-logic";
 import { parseHeadcount, useIntake, useIntakeGuard } from "../intake-context";
 
 const linkClass =
@@ -29,34 +29,21 @@ export default function RecommendationView() {
   const { intake, update } = useIntake();
   const allowed = useIntakeGuard("recommendation");
   const router = useRouter();
-  const recommendation = useMemo(() => recommend(intake.goals), [intake.goals]);
+  const recommendation = useMemo(
+    () => recommend(intake.pains, intake.handsOn),
+    [intake.pains, intake.handsOn],
+  );
 
   if (!allowed) return null;
 
   const { tier: recommended, needsExpert, summary, reasons } = recommendation;
 
-  // Only goals no package covers (for example "AI agents…"): nothing to recommend.
-  if (!recommended) {
-    return (
-      <Container className="py-10 sm:py-14">
-        <h1 className="text-3xl font-bold text-ink sm:text-4xl">Your goals need a custom plan</h1>
-        <p className="mt-3 max-w-2xl text-lg text-ink">
-          None of our packages cover the goals you picked. A Mazbien expert can build a plan for
-          your team.
-        </p>
-        <div className="mt-8 flex flex-wrap items-center gap-4">
-          <Button href="/expert">Talk to an expert</Button>
-          <Button href="/assess/goals" variant="secondary">
-            Change my goals
-          </Button>
-        </div>
-      </Container>
-    );
-  }
+  // The hands-on answer is required, so a package always fits by this point.
+  if (!recommended) return null;
 
   // Until the client picks a package, the recommended one is selected.
   const selected = TIERS.find((t) => t.id === intake.tier) ?? recommended;
-  const missed = uncoveredGoals(selected.id, intake.goals);
+  const missed = uncoveredPains(selected.id, intake.pains);
 
   return (
     <Container className="py-10 sm:py-14">
@@ -92,7 +79,7 @@ export default function RecommendationView() {
 
       {missed.length > 0 && (
         <p className="mt-4 text-sm text-stone">
-          This tier doesn&apos;t cover: {missed.map((g) => g.label).join(", ")}.
+          This tier doesn&apos;t cover: {missed.map((p) => p.label).join(", ")}.
         </p>
       )}
 
@@ -105,7 +92,7 @@ export default function RecommendationView() {
       </div>
 
       <div className="mt-8 flex flex-wrap items-center gap-4">
-        <Button href="/assess/details" variant="secondary">
+        <Button href="/assess/goals" variant="secondary">
           Back
         </Button>
         <Button

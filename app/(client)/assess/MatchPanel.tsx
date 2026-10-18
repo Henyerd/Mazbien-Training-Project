@@ -38,8 +38,8 @@ export default function MatchPanel({
         ) : (
           <p className="text-ink">
             {needsExpert
-              ? "Pick any other goal to also see a package match."
-              : "Pick at least one goal to see your match"}
+              ? "Pick any other pain to also see a package match."
+              : "Pick at least one pain to see your match"}
           </p>
         )}
 

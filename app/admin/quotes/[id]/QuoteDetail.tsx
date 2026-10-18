@@ -12,7 +12,9 @@ import {
   deliveryLabel,
   formatDate,
   getQuote,
-  goalLabels,
+  blockerLabels,
+  handsOnLabel,
+  painLabels,
   requestTitle,
   requestTypeLabel,
   type RequestStatus,
@@ -55,7 +57,10 @@ export default function QuoteDetail({ id }: { id: string }) {
   }
 
   const quote = getQuote(request);
-  const goals = goalLabels(request.goals);
+  const pains = painLabels(request.pains).map((label) =>
+    label === "Something else" && request.painOther ? `Something else: ${request.painOther}` : label,
+  );
+  const blockers = blockerLabels(request.blockers);
 
   function toggleAddOn(addOnId: string, checked: boolean) {
     const current = request!.addOns;
@@ -100,22 +105,25 @@ export default function QuoteDetail({ id }: { id: string }) {
               </Row>
               <Row label="Team">{request.team || "Not given"}</Row>
               <Row label="Headcount">{request.headcount ?? "Not given"}</Row>
-              <Row label="Goals selected">
-                {goals.length > 0 ? (
+              <Row label="Pains selected">
+                {pains.length > 0 ? (
                   <ul className="space-y-1">
-                    {goals.map((g) => (
-                      <li key={g}>{g}</li>
+                    {pains.map((p) => (
+                      <li key={p}>{p}</li>
                     ))}
                   </ul>
                 ) : (
                   "None"
                 )}
               </Row>
-              <Row label="Anything else">{request.notes || "Nothing added"}</Row>
+              <Row label="Held back by">{blockers.length > 0 ? blockers.join(", ") : "Not given"}</Row>
               {request.source === "expert" && (
                 <Row label="Message">{request.expertMessage || "Nothing added"}</Row>
               )}
+              <Row label="Hands-on">{handsOnLabel(request.handsOn)}</Row>
               <Row label="AI use today">{request.aiUse || "Not given"}</Row>
+              <Row label="3-month success">{request.success || "Nothing added"}</Row>
+              <Row label="Tried before">{request.tried || "Nothing added"}</Row>
               <Row label="Delivery">{deliveryLabel(request.delivery)}</Row>
             </dl>
           </section>

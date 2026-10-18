@@ -68,7 +68,11 @@ function parse(raw: string | null): StoreData {
     const data = JSON.parse(raw);
     return {
       requests: Array.isArray(data.requests)
-        ? data.requests.filter((r: unknown) => r && typeof (r as QuoteRequest).id === "string")
+        ? data.requests.filter(
+            // Skip requests saved by an older version, which had goals instead of pains.
+            (r: unknown) =>
+              r && typeof (r as QuoteRequest).id === "string" && Array.isArray((r as QuoteRequest).pains),
+          )
         : [],
       sampleEdits:
         data.sampleEdits && typeof data.sampleEdits === "object" ? data.sampleEdits : {},

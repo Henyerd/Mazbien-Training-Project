@@ -4,10 +4,11 @@ import {
   ADD_ONS,
   COPY,
   DELIVERY_OPTIONS,
-  GOALS,
+  HANDS_ON_OPTIONS,
   INCLUDED_HEADCOUNT,
+  PAINS,
   TIERS,
-  type Goal,
+  type Pain,
   type Tier,
   type TierId,
 } from "./blueprint-data";
@@ -33,51 +34,73 @@ export function availableAddOns(tierId: TierId) {
   return ADD_ONS.filter((a) => a.inclusion === null || !included.includes(a.inclusion));
 }
 
-/** Selected goals that a package can cover (everything except `advanced`). */
-function packageGoals(goalIds: string[]): Goal[] {
-  return GOALS.filter((g) => goalIds.includes(g.id) && g.tier !== "expert");
+/** Selected pains that a package can fix (everything except the expert and "something else" pains). */
+function packagePains(painIds: string[]): Pain[] {
+  return PAINS.filter((p) => painIds.includes(p.id) && p.tier !== null);
 }
 
-/** Does this tier (including every tier below it) cover the goal? */
-export function tierCoversGoal(tierId: TierId, goal: Goal): boolean {
-  return goal.tier !== "expert" && tierRank(goal.tier) <= tierRank(tierId);
+/** Does this tier (including every tier below it) fix the pain? */
+export function tierCoversPain(tierId: TierId, pain: Pain): boolean {
+  return pain.tier !== null && tierRank(pain.tier) <= tierRank(tierId);
 }
 
 export interface Recommendation {
-  /** Lowest tier covering every selected goal, or null if nothing to match yet. */
+  /** Highest package needed by any pain or by the hands-on answer, or null if nothing to match yet. */
   tier: Tier | null;
   needsExpert: boolean;
-  /** One line per selected goal, e.g. "Create videos with AI → covered by AI Video Creation (Silver)". */
+  /** Lines such as "Producing video content → AI Video Creation (Silver)". */
   reasons: string[];
-  /** e.g. "Silver covers all 3 of your goals." */
+  /** e.g. "Silver covers all 3 of the areas you picked." */
   summary: string | null;
 }
 
-export function recommend(goalIds: string[]): Recommendation {
-  const goals = packageGoals(goalIds);
-  const needsExpert = goalIds.includes("advanced");
+/**
+ * The package is the highest one needed by either the selected pains or the
+ * hands-on answer. The same answers always give the same package.
+ */
+export function recommend(painIds: string[], handsOn: string = ""): Recommendation {
+  const pains = packagePains(painIds);
+  const needsExpert = painIds.includes("expert");
+  const handsOnOption = HANDS_ON_OPTIONS.find((o) => o.id === handsOn) ?? null;
 
-  if (goals.length === 0) {
+  const ranks = [
+    ...pains.map((p) => tierRank(p.tier as TierId)),
+    ...(handsOnOption ? [tierRank(handsOnOption.id)] : []),
+  ];
+  if (ranks.length === 0) {
     return { tier: null, needsExpert, reasons: [], summary: null };
   }
+  const tier = TIERS[Math.max(...ranks)];
 
-  const topRank = Math.max(...goals.map((g) => tierRank(g.tier as TierId)));
-  const tier = TIERS[topRank];
-
-  const reasons = goals.map(
-    (g) => `${g.label} → covered by ${g.inclusion} (${getTier(g.tier as TierId).name})`,
+  const reasons = pains.map(
+    (p) => `${p.label} → ${p.inclusion} (${getTier(p.tier as TierId).name})`,
   );
-  const summary =
-    goals.length === 1
-      ? `${tier.name} covers your goal.`
-      : `${tier.name} covers all ${goals.length} of your goals.`;
+
+  const painsRank = pains.length > 0 ? Math.max(...pains.map((p) => tierRank(p.tier as TierId))) : -1;
+  const raisedByHandsOn = handsOnOption !== null && tierRank(handsOnOption.id) > painsRank;
+  if (handsOnOption && raisedByHandsOn) {
+    reasons.push(
+      pains.length > 0
+        ? `Your pains fit ${TIERS[painsRank].name}, but you want to ${handsOnOption.phrase}, which is in ${tier.name}.`
+        : `You want to ${handsOnOption.phrase}, which is in ${tier.name}.`,
+    );
+  }
+
+  let summary: string;
+  if (pains.length === 0) {
+    summary = `${tier.name} fits how hands-on you want the training to be.`;
+  } else if (pains.length === 1) {
+    summary = `${tier.name} covers the area you picked.`;
+  } else {
+    summary = `${tier.name} covers all ${pains.length} of the areas you picked.`;
+  }
 
   return { tier, needsExpert, reasons, summary };
 }
 
-/** Selected goals that the given tier does not cover. */
-export function uncoveredGoals(tierId: TierId, goalIds: string[]): Goal[] {
-  return packageGoals(goalIds).filter((g) => !tierCoversGoal(tierId, g));
+/** Selected pains that the given tier does not cover. */
+export function uncoveredPains(tierId: TierId, painIds: string[]): Pain[] {
+  return packagePains(painIds).filter((p) => !tierCoversPain(tierId, p));
 }
 
 export interface PriceBreakdown {
