@@ -1,102 +1,66 @@
-// What a client request looks like once it has been sent, plus helpers to
-// price and display it. Used by the client flow (to save) and the admin side (to read).
+// What a saved client request looks like on the admin side, plus helpers to
+// show it. Requests live in the database (see lib/submit-request.ts to send
+// one and lib/admin-requests.ts to read and update them).
 
-import type { Intake } from "@/app/(client)/intake-context";
-import {
-  BLOCKERS,
-  HANDS_ON_OPTIONS,
-  type Tier,
-  type TierId,
-} from "./blueprint-data";
+import { BLOCKERS, HANDS_ON_OPTIONS, type TierId } from "./blueprint-data";
 import { headcountNote, type Blueprint } from "./blueprint-logic";
 
-export const STATUSES = ["New", "Contacted", "Confirmed", "Lost"] as const;
+export const STATUSES = ["new", "contacted", "confirmed", "lost"] as const;
 export type RequestStatus = (typeof STATUSES)[number];
+
+export const STATUS_LABELS: Record<RequestStatus, string> = {
+  new: "New",
+  contacted: "Contacted",
+  confirmed: "Confirmed",
+  lost: "Lost",
+};
+
+export type RequestType = "reserved" | "call" | "expert";
+
+export interface AppliedAddOn {
+  id: string;
+  /** The add-on's price when the consultant applied it. */
+  price: number;
+}
 
 export interface QuoteRequest {
   id: string;
-  type: "reserved" | "call";
-  /** Where it was sent from: the summary page, or the "custom plan" expert page. */
-  source: "summary" | "expert";
+  type: RequestType;
   createdAt: string; // ISO date
   status: RequestStatus;
   // Contact
   contactName: string;
   contactEmail: string;
   contactPhone: string;
-  expertMessage: string;
-  // Intake answers
+  /** The message on the /expert page. */
+  message: string;
+  // Intake answers (empty for expert requests)
   company: string;
   team: string;
   headcount: number | null;
-  pains: string[]; // PAINS ids
+  pains: string[]; // pain ids
   painOther: string;
-  blockers: string[]; // BLOCKERS ids
+  blockers: string[]; // blocker ids
   blockerOther: string;
-  handsOn: string; // a TierId, or "" if never chosen
+  handsOn: string; // a package id, or "" if never chosen
   aiUse: string;
   success: string;
   tried: string;
-  delivery: string; // a DeliveryOption id, or "" if never chosen
-  // The package and the starting price the client saw (before any add-ons)
+  delivery: string; // a delivery option id, or "" if never chosen
+  // The quote at the moment the request was sent. Later price changes never touch it.
+  recommendedTier: TierId | null;
   tier: TierId | null;
+  basePrice: number | null;
+  deliveryFee: number | null;
   startingPrice: number | null;
   // Set by the consultant on the admin side
-  addOns: string[]; // ADD_ONS ids
+  addOns: AppliedAddOn[];
   consultantNotes: string;
 }
 
-function newId(): string {
-  const random =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID().slice(0, 8)
-      : Math.random().toString(36).slice(2, 10);
-  return `req-${Date.now().toString(36)}-${random}`;
-}
-
-/** Snapshot the client's answers into a new request with status "New". */
-export function createRequest(
-  blueprint: Blueprint,
-  intake: Intake,
-  tier: Tier | null,
-  type: QuoteRequest["type"],
-  source: QuoteRequest["source"],
-): QuoteRequest {
-  const headcount = /^\d+$/.test(intake.headcount.trim()) ? Number(intake.headcount) : null;
-  return {
-    id: newId(),
-    type,
-    source,
-    createdAt: new Date().toISOString(),
-    status: "New",
-    contactName: intake.contactName.trim(),
-    contactEmail: intake.contactEmail.trim(),
-    contactPhone: intake.contactPhone.trim(),
-    expertMessage: source === "expert" ? intake.expertMessage.trim() : "",
-    company: intake.company.trim(),
-    team: intake.team,
-    headcount,
-    pains: intake.pains,
-    painOther: intake.pains.includes("other") ? intake.painOther.trim() : "",
-    blockers: intake.blockers,
-    blockerOther: intake.blockers.includes("other") ? intake.blockerOther.trim() : "",
-    handsOn: intake.handsOn,
-    aiUse: intake.aiUse,
-    success: intake.success.trim(),
-    tried: intake.tried.trim(),
-    delivery: intake.delivery,
-    tier: tier?.id ?? null,
-    startingPrice:
-      tier && intake.delivery
-        ? blueprint.calculatePrice(tier.id, intake.delivery, headcount ?? 1).total
-        : null,
-    addOns: [],
-    consultantNotes: "",
-  };
-}
-
 export interface Quote {
-  tier: Tier;
+  /** The package name, or its id if the package has since been switched off. */
+  tierName: string;
   base: number;
   deliveryLabel: string;
   delivery: number;
@@ -105,30 +69,35 @@ export interface Quote {
   headcountNote: string | null;
 }
 
-/** The consultant's quote: package, delivery, and any add-ons applied. Null for custom-plan requests. */
+/**
+ * The consultant's quote: the package and delivery fee as quoted, plus any
+ * add-ons applied. Null for custom-plan (expert) requests, which have no package.
+ */
 export function getQuote(blueprint: Blueprint, request: QuoteRequest): Quote | null {
-  const tier = request.tier ? blueprint.getTier(request.tier) : null;
-  if (!tier) return null;
-  const delivery = blueprint.catalog.deliveryOptions.find((d) => d.id === request.delivery);
-  const addOns = blueprint.availableAddOns(tier.id).filter((a) => request.addOns.includes(a.id));
-  const deliveryFee = delivery?.fee ?? 0;
+  if (!request.tier || request.basePrice === null || request.deliveryFee === null) return null;
+  const addOns = request.addOns.map((a) => ({
+    id: a.id,
+    label: blueprint.catalog.addOns.find((x) => x.id === a.id)?.label ?? a.id,
+    price: a.price,
+  }));
   return {
-    tier,
-    base: tier.basePrice,
-    deliveryLabel: delivery?.label ?? "Not chosen",
-    delivery: deliveryFee,
+    tierName: blueprint.getTier(request.tier)?.name ?? request.tier,
+    base: request.basePrice,
+    deliveryLabel: request.delivery ? blueprint.deliveryLabel(request.delivery) : "Not chosen",
+    delivery: request.deliveryFee,
     addOns,
-    total: tier.basePrice + deliveryFee + addOns.reduce((sum, a) => sum + a.price, 0),
+    total: request.basePrice + request.deliveryFee + addOns.reduce((sum, a) => sum + a.price, 0),
     headcountNote: request.headcount !== null ? headcountNote(request.headcount) : null,
   };
 }
 
+/** Labels for the selected ids, in the order picked. An id with no label (since switched off) shows as itself. */
 export function painLabels(blueprint: Blueprint, painIds: string[]): string[] {
-  return blueprint.catalog.pains.filter((p) => painIds.includes(p.id)).map((p) => p.label);
+  return painIds.map((id) => blueprint.catalog.pains.find((p) => p.id === id)?.label ?? id);
 }
 
 export function blockerLabels(blockerIds: string[]): string[] {
-  return BLOCKERS.filter((b) => blockerIds.includes(b.id)).map((b) => b.label);
+  return blockerIds.map((id) => BLOCKERS.find((b) => b.id === id)?.label ?? id);
 }
 
 export function handsOnLabel(id: string): string {
@@ -148,6 +117,6 @@ export function requestTitle(request: QuoteRequest): string {
 }
 
 export function requestTypeLabel(request: QuoteRequest): string {
-  if (request.source === "expert") return "Custom plan request";
+  if (request.type === "expert") return "Custom plan request";
   return request.type === "reserved" ? "Reserved" : "Call request";
 }

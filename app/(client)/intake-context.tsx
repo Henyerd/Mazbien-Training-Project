@@ -28,6 +28,8 @@ export interface Intake {
   contactPhone: string;
   expertMessage: string; // the short message on /expert
   requestId: string; // id of the request saved when the client reserved or asked for a call
+  requestType: string; // "reserved", "call" or "expert", once that request has been sent
+  sentPackageId: string; // the package that request was quoted, or "" for a custom plan
 }
 
 export const EMPTY_INTAKE: Intake = {
@@ -49,6 +51,8 @@ export const EMPTY_INTAKE: Intake = {
   contactPhone: "",
   expertMessage: "",
   requestId: "",
+  requestType: "",
+  sentPackageId: "",
 };
 
 type Patch = Partial<Intake> | ((prev: Intake) => Partial<Intake>);

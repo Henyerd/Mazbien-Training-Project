@@ -1,18 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { useBlueprint } from "@/components/BlueprintProvider";
 import Container from "@/components/Container";
 import Field, { Select, inputClass } from "@/components/FormField";
 import StatusPill from "@/components/StatusPill";
 import { CURRENCY } from "@/lib/blueprint-data";
 import { formatPrice } from "@/lib/blueprint-logic";
-import { updateRequest, useRequest } from "@/lib/request-store";
+import { useRequestDetail } from "@/lib/admin-requests";
 import {
   STATUSES,
+  STATUS_LABELS,
+  blockerLabels,
   formatDate,
   getQuote,
-  blockerLabels,
   handsOnLabel,
   painLabels,
   requestTitle,
@@ -32,9 +34,73 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+/** Consultant notes: saved to the database a moment after typing stops, and when leaving the box or page. */
+function NotesField({
+  initial,
+  onSave,
+}: {
+  initial: string;
+  onSave: (notes: string) => Promise<boolean>;
+}) {
+  const [value, setValue] = useState(initial);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const latest = useRef(initial);
+  const dirty = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const save = useRef(onSave);
+  useEffect(() => {
+    save.current = onSave;
+  });
+
+  async function flush() {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    if (!dirty.current) return;
+    dirty.current = false;
+    setSaveState("saving");
+    const ok = await save.current(latest.current);
+    if (!ok) dirty.current = true;
+    setSaveState(ok ? "saved" : "error");
+  }
+
+  // Save anything still waiting when the consultant leaves the page.
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+      if (dirty.current) void save.current(latest.current);
+    },
+    [],
+  );
+
+  return (
+    <Field id="consultant-notes" label="Consultant notes">
+      <textarea
+        id="consultant-notes"
+        rows={5}
+        value={value}
+        onChange={(e) => {
+          setValue(e.target.value);
+          latest.current = e.target.value;
+          dirty.current = true;
+          setSaveState("idle");
+          if (timer.current) clearTimeout(timer.current);
+          timer.current = setTimeout(flush, 800);
+        }}
+        onBlur={flush}
+        className={inputClass}
+      />
+      <p className="mt-2 text-sm text-stone" aria-live="polite">
+        {saveState === "saving" && "Saving…"}
+        {saveState === "saved" && "Saved"}
+        {saveState === "error" && "Couldn't save the notes. Check your connection and try again."}
+      </p>
+    </Field>
+  );
+}
+
 export default function QuoteDetail({ id }: { id: string }) {
   const blueprint = useBlueprint();
-  const { ready, request } = useRequest(id);
+  const { state, request, saveError, setStatus, toggleAddOn, saveNotes } = useRequestDetail(id);
 
   const back = (
     <Link href="/admin/quotes" className={linkClass}>
@@ -42,35 +108,54 @@ export default function QuoteDetail({ id }: { id: string }) {
     </Link>
   );
 
-  if (!ready) return null;
+  if (state === "loading") return null;
 
-  if (!request) {
+  if (state === "error") {
+    return (
+      <Container className="py-8 sm:py-12">
+        <h1 className="text-3xl font-bold text-ink">We couldn&apos;t load this request</h1>
+        <p className="mt-3 text-ink">Refresh the page to try again.</p>
+        <p className="mt-6">{back}</p>
+      </Container>
+    );
+  }
+
+  if (state === "not-found" || !request) {
     return (
       <Container className="py-8 sm:py-12">
         <h1 className="text-3xl font-bold text-ink">Request not found</h1>
-        <p className="mt-3 text-ink">
-          It may have been cleared from this browser. Saved requests only exist in the browser they
-          were sent from.
-        </p>
+        <p className="mt-3 text-ink">It may have been removed, or the link may be wrong.</p>
         <p className="mt-6">{back}</p>
       </Container>
     );
   }
 
   const quote = getQuote(blueprint, request);
-  const pains = painLabels(blueprint, request.pains).map((label) =>
-    label === "Something else" && request.painOther ? `Something else: ${request.painOther}` : label,
-  );
-  const blockers = blockerLabels(request.blockers).map((label) =>
-    label === "Something else" && request.blockerOther ? `Something else: ${request.blockerOther}` : label,
-  );
+  const pains = request.pains.map((painId) => {
+    const label = painLabels(blueprint, [painId])[0];
+    return painId === "other" && request.painOther ? `${label}: ${request.painOther}` : label;
+  });
+  const blockers = request.blockers.map((blockerId) => {
+    const label = blockerLabels([blockerId])[0];
+    return blockerId === "other" && request.blockerOther ? `${label}: ${request.blockerOther}` : label;
+  });
 
-  function toggleAddOn(addOnId: string, checked: boolean) {
-    const current = request!.addOns;
-    updateRequest(request!.id, {
-      addOns: checked ? [...current.filter((a) => a !== addOnId), addOnId] : current.filter((a) => a !== addOnId),
-    });
-  }
+  // Add-ons the consultant can still apply, plus any already applied (even if since switched off).
+  const available = request.tier ? blueprint.availableAddOns(request.tier) : [];
+  const addOnRows = [
+    ...available.map((a) => ({ id: a.id, label: a.label, price: a.price })),
+    ...request.addOns
+      .filter((a) => !available.some((x) => x.id === a.id))
+      .map((a) => ({
+        id: a.id,
+        label: blueprint.catalog.addOns.find((x) => x.id === a.id)?.label ?? a.id,
+        price: a.price,
+      })),
+  ];
+  const recommendedName =
+    request.recommendedTier && request.recommendedTier !== request.tier
+      ? (blueprint.getTier(request.recommendedTier)?.name ?? request.recommendedTier)
+      : null;
 
   return (
     <Container className="py-8 sm:py-12">
@@ -106,41 +191,45 @@ export default function QuoteDetail({ id }: { id: string }) {
                   </>
                 )}
               </Row>
-              <Row label="Team">{request.team || "Not given"}</Row>
-              <Row label="Headcount">{request.headcount ?? "Not given"}</Row>
-              <Row label="Pains selected">
-                {pains.length > 0 ? (
-                  <ul className="space-y-1">
-                    {pains.map((p) => (
-                      <li key={p}>{p}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  "None"
-                )}
-              </Row>
-              <Row label="Held back by">{blockers.length > 0 ? blockers.join(", ") : "Not given"}</Row>
-              {request.source === "expert" && (
-                <Row label="Message">{request.expertMessage || "Nothing added"}</Row>
+              {request.type === "expert" ? (
+                <Row label="Message">{request.message || "Nothing added"}</Row>
+              ) : (
+                <>
+                  <Row label="Team">{request.team || "Not given"}</Row>
+                  <Row label="Headcount">{request.headcount ?? "Not given"}</Row>
+                  <Row label="Pains selected">
+                    {pains.length > 0 ? (
+                      <ul className="space-y-1">
+                        {pains.map((p) => (
+                          <li key={p}>{p}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      "None"
+                    )}
+                  </Row>
+                  <Row label="Held back by">
+                    {blockers.length > 0 ? blockers.join(", ") : "Not given"}
+                  </Row>
+                  <Row label="Hands-on">{handsOnLabel(request.handsOn)}</Row>
+                  <Row label="AI use today">{request.aiUse || "Not given"}</Row>
+                  <Row label="3-month success">{request.success || "Nothing added"}</Row>
+                  <Row label="Tried before">{request.tried || "Nothing added"}</Row>
+                  <Row label="Delivery">
+                    {request.delivery ? blueprint.deliveryLabel(request.delivery) : "Not chosen"}
+                  </Row>
+                  {recommendedName && <Row label="Recommended">{recommendedName}</Row>}
+                </>
               )}
-              <Row label="Hands-on">{handsOnLabel(request.handsOn)}</Row>
-              <Row label="AI use today">{request.aiUse || "Not given"}</Row>
-              <Row label="3-month success">{request.success || "Nothing added"}</Row>
-              <Row label="Tried before">{request.tried || "Nothing added"}</Row>
-              <Row label="Delivery">{blueprint.deliveryLabel(request.delivery)}</Row>
             </dl>
           </section>
 
           <section className="rounded-2xl bg-white p-6 shadow-card sm:p-8">
-            <Field id="consultant-notes" label="Consultant notes">
-              <textarea
-                id="consultant-notes"
-                rows={5}
-                value={request.consultantNotes}
-                onChange={(e) => updateRequest(request.id, { consultantNotes: e.target.value })}
-                className={inputClass}
-              />
-            </Field>
+            <NotesField
+              key={request.id}
+              initial={request.consultantNotes}
+              onSave={saveNotes}
+            />
           </section>
         </div>
 
@@ -150,17 +239,20 @@ export default function QuoteDetail({ id }: { id: string }) {
               <Select
                 id="status"
                 value={request.status}
-                onChange={(e) =>
-                  updateRequest(request.id, { status: e.target.value as RequestStatus })
-                }
+                onChange={(e) => setStatus(e.target.value as RequestStatus)}
               >
                 {STATUSES.map((status) => (
                   <option key={status} value={status}>
-                    {status}
+                    {STATUS_LABELS[status]}
                   </option>
                 ))}
               </Select>
             </Field>
+            {saveError && (
+              <p role="alert" className="mt-3 text-sm text-ink">
+                That change didn&apos;t save. Check your connection and try again.
+              </p>
+            )}
           </section>
 
           {quote ? (
@@ -172,14 +264,14 @@ export default function QuoteDetail({ id }: { id: string }) {
                     Single modules from higher packages, tailored to the client&apos;s industry.
                   </p>
                   <div className="mt-4 space-y-3">
-                    {blueprint.availableAddOns(quote.tier.id).map((addOn) => (
+                    {addOnRows.map((addOn) => (
                       <label
                         key={addOn.id}
                         className="flex cursor-pointer items-start gap-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-navy"
                       >
                         <input
                           type="checkbox"
-                          checked={request.addOns.includes(addOn.id)}
+                          checked={request.addOns.some((a) => a.id === addOn.id)}
                           onChange={(e) => toggleAddOn(addOn.id, e.target.checked)}
                           className="mt-0.5 h-5 w-5 shrink-0 accent-navy"
                         />
@@ -201,7 +293,7 @@ export default function QuoteDetail({ id }: { id: string }) {
                 <div aria-live="polite">
                   <dl className="mt-4 space-y-3">
                     <div className="flex justify-between gap-4">
-                      <dt className="text-ink">{quote.tier.name} package</dt>
+                      <dt className="text-ink">{quote.tierName} package</dt>
                       <dd className="font-bold text-ink">{formatPrice(quote.base)}</dd>
                     </div>
                     <div className="flex justify-between gap-4">

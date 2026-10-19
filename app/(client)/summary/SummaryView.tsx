@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBlueprint } from "@/components/BlueprintProvider";
 import Button from "@/components/Button";
@@ -9,8 +9,7 @@ import ContactFields from "@/components/ContactFields";
 import Container from "@/components/Container";
 import Field, { inputClass } from "@/components/FormField";
 import PriceBreakdown from "@/components/PriceBreakdown";
-import { saveRequest } from "@/lib/request-store";
-import { createRequest } from "@/lib/requests";
+import { submitRequest } from "@/lib/submit-request";
 import { contactErrors } from "@/lib/validation";
 import {
   getSelectedTier,
@@ -26,6 +25,8 @@ export default function SummaryView() {
   const router = useRouter();
   const tier = getSelectedTier(blueprint, intake);
   const sent = useRef(false);
+  const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   // Goals no package covers leave nothing to summarise: go back to the explanation.
   useEffect(() => {
@@ -38,12 +39,21 @@ export default function SummaryView() {
   const errors = contactErrors(intake.contactName, intake.contactEmail);
   const canSend = !errors.name && !errors.email;
 
-  function send(type: "reserved" | "call") {
+  async function send(type: "reserved" | "call") {
     if (!canSend || !tier || sent.current) return;
     sent.current = true; // a quick double-click shouldn't save two requests
-    const id = saveRequest(createRequest(blueprint, intake, tier, type, "summary"));
-    update({ requestId: id });
-    router.push(`/confirmation?type=${type}`);
+    setSending(true);
+    setFailed(false);
+    try {
+      const saved = await submitRequest(intake, tier, type);
+      update({ requestId: saved.id, requestType: type, sentPackageId: saved.packageId ?? "" });
+      router.push(`/confirmation?type=${type}`);
+    } catch (error) {
+      console.error(error);
+      sent.current = false; // let them try again
+      setSending(false);
+      setFailed(true);
+    }
   }
 
   return (
@@ -121,12 +131,17 @@ export default function SummaryView() {
           </Field>
 
           <div className="flex flex-col gap-3 pt-2">
-            <Button disabled={!canSend} onClick={() => send("reserved")}>
-              Reserve this package
+            <Button disabled={!canSend || sending} onClick={() => send("reserved")}>
+              {sending ? "Sending…" : "Reserve this package"}
             </Button>
-            <Button variant="secondary" disabled={!canSend} onClick={() => send("call")}>
+            <Button variant="secondary" disabled={!canSend || sending} onClick={() => send("call")}>
               Talk to a Mazbien expert
             </Button>
+            {failed && (
+              <p role="alert" className="text-sm text-ink">
+                We couldn&apos;t send your request. Please check your details and try again.
+              </p>
+            )}
             {!canSend && (
               <p className="text-sm text-stone">Add your name and a valid work email to continue.</p>
             )}

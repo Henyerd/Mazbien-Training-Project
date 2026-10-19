@@ -1,33 +1,42 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useBlueprint } from "@/components/BlueprintProvider";
 import Button from "@/components/Button";
 import ContactFields from "@/components/ContactFields";
 import Container from "@/components/Container";
 import Field, { inputClass } from "@/components/FormField";
-import { saveRequest } from "@/lib/request-store";
-import { createRequest } from "@/lib/requests";
+import { submitRequest } from "@/lib/submit-request";
 import { contactErrors } from "@/lib/validation";
 import { useIntake } from "../intake-context";
 
 export default function ExpertForm() {
   const { intake, update } = useIntake();
-  const blueprint = useBlueprint();
   const router = useRouter();
   const errors = contactErrors(intake.contactName, intake.contactEmail);
   const canSend = !errors.name && !errors.email;
   const sent = useRef(false);
+  const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [messageTouched, setMessageTouched] = useState(false);
+  const messageMissing = intake.expertMessage.trim() === "";
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!canSend || sent.current) return;
+    if (!canSend || messageMissing || sent.current) return;
     sent.current = true; // a quick double-click shouldn't save two requests
-    // A custom-plan request has no package or price, whatever the client answered earlier.
-    const id = saveRequest(createRequest(blueprint, intake, null, "call", "expert"));
-    update({ requestId: id });
-    router.push("/confirmation?type=call");
+    setSending(true);
+    setFailed(false);
+    try {
+      const saved = await submitRequest(intake, null, "expert");
+      update({ requestId: saved.id, requestType: "expert", sentPackageId: "" });
+      router.push("/confirmation?type=call");
+    } catch (error) {
+      console.error(error);
+      sent.current = false; // let them try again
+      setSending(false);
+      setFailed(true);
+    }
   }
 
   return (
@@ -49,22 +58,36 @@ export default function ExpertForm() {
           email={intake.contactEmail}
           onChange={update}
         />
-        <Field id="expert-message" label="What would you like help with?" optional>
+        <Field
+          id="expert-message"
+          label="What would you like help with?"
+          error={messageTouched && messageMissing ? "Add a few words about what you need." : null}
+        >
           <textarea
             id="expert-message"
             rows={4}
             value={intake.expertMessage}
             onChange={(e) => update({ expertMessage: e.target.value })}
+            onBlur={() => setMessageTouched(true)}
+            aria-invalid={messageTouched && messageMissing}
+            aria-describedby={messageTouched && messageMissing ? "expert-message-error" : undefined}
             className={inputClass}
           />
         </Field>
 
         <div className="flex flex-wrap items-center gap-4 pt-2">
-          <Button type="submit" disabled={!canSend}>
-            Request a call
+          <Button type="submit" disabled={!canSend || messageMissing || sending}>
+            {sending ? "Sending…" : "Request a call"}
           </Button>
-          {!canSend && (
-            <p className="text-sm text-stone">Add your name and a valid work email to continue.</p>
+          {(!canSend || messageMissing) && (
+            <p className="text-sm text-stone">
+              Add your name, a valid work email and a short message to continue.
+            </p>
+          )}
+          {failed && (
+            <p role="alert" className="text-sm text-ink">
+              We couldn&apos;t send your request. Please check your details and try again.
+            </p>
           )}
         </div>
       </form>

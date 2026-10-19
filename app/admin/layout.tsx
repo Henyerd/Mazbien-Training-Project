@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import AdminGate from "@/components/AdminGate";
 import AdminHeader from "@/components/AdminHeader";
 import { BlueprintProvider } from "@/components/BlueprintProvider";
 import Footer from "@/components/Footer";
@@ -14,7 +15,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <BlueprintProvider catalog={catalog}>
       <AdminHeader />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1">
+        <AdminGate>{children}</AdminGate>
+      </main>
       <Footer />
     </BlueprintProvider>
   );

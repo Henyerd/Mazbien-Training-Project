@@ -7,7 +7,7 @@ import StatusPill from "@/components/StatusPill";
 import { useBlueprint } from "@/components/BlueprintProvider";
 import { CURRENCY } from "@/lib/blueprint-data";
 import { formatPrice } from "@/lib/blueprint-logic";
-import { clearDemoRequests, useAllRequests } from "@/lib/request-store";
+import { useRequestList } from "@/lib/admin-requests";
 import { formatDate, requestTitle, requestTypeLabel } from "@/lib/requests";
 
 const th = "px-4 py-3 text-left text-sm font-bold text-stone";
@@ -15,30 +15,24 @@ const td = "px-4 py-4 align-top";
 
 export default function QuotesList() {
   const { getTier } = useBlueprint();
-  const { ready, saved, all } = useAllRequests();
+  const { state, requests } = useRequestList();
   const router = useRouter();
 
   return (
     <Container className="py-8 sm:py-12">
       <h1 className="text-3xl font-bold text-ink sm:text-4xl">Requests</h1>
       <p className="mt-4 rounded-2xl bg-white p-4 text-ink shadow-card">
-        Requests are stored in this browser for the demo. Database and login come next.
+        Live requests from the database.
       </p>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-stone">
-          {ready
-            ? `${saved.length} saved from this browser, ${all.length - saved.length} samples`
-            : "Loading…"}
-        </p>
-        <button
-          type="button"
-          onClick={clearDemoRequests}
-          className="-mx-1 inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-bold text-navy underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy"
-        >
-          Clear demo requests
-        </button>
-      </div>
+      <p className="mt-6 text-sm text-stone" aria-live="polite">
+        {state === "loading" && "Loading…"}
+        {state === "error" && "We couldn't load the requests. Refresh the page to try again."}
+        {state === "ready" &&
+          (requests.length === 0
+            ? "No requests yet."
+            : `${requests.length} ${requests.length === 1 ? "request" : "requests"}`)}
+      </p>
 
       <div className="mt-3 overflow-x-auto rounded-2xl bg-white shadow-card">
         <table className="w-full min-w-[820px] border-collapse">
@@ -54,8 +48,8 @@ export default function QuotesList() {
             </tr>
           </thead>
           <tbody>
-            {ready &&
-              all.map((request) => (
+            {state === "ready" &&
+              requests.map((request) => (
                 <tr
                   key={request.id}
                   onClick={(e) => {
