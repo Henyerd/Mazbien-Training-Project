@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Button from "@/components/Button";
 import Container from "@/components/Container";
 import ConfirmationDetails from "./ConfirmationDetails";
+import CreateAccountPrompt from "./CreateAccountPrompt";
 import StartOverButton from "./StartOverButton";
 
 export const metadata: Metadata = { title: "Request received" };
@@ -36,6 +37,7 @@ export default async function ConfirmationPage({
         )}
 
         <ConfirmationDetails type={type} />
+        <CreateAccountPrompt />
 
         <div className="mt-10 flex flex-wrap gap-4">
           <Button href="/" variant="secondary">

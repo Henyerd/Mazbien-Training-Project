@@ -5,6 +5,7 @@
 // what comes back: only admins can read all requests or change anything.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
 import { createClient } from "@/utils/supabase/client";
 import type { QuoteRequest, RequestStatus, RequestType } from "./requests";
 
@@ -65,39 +66,11 @@ export type AdminStatus = "loading" | "signed-out" | "not-admin" | "admin";
  * rules, so a non-admin gets no data even if they skip this check.
  */
 export function useAdminStatus(): AdminStatus {
-  const supabase = useMemo(() => createClient(), []);
-  const [status, setStatus] = useState<AdminStatus>("loading");
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function check() {
-      const { data } = await supabase.auth.getUser();
-      if (cancelled) return;
-      if (!data.user) {
-        setStatus("signed-out");
-        return;
-      }
-      // Only admins can read the admins table, so a row means "admin".
-      const { data: row } = await supabase
-        .from("admins")
-        .select("user_id")
-        .eq("user_id", data.user.id)
-        .maybeSingle();
-      if (!cancelled) setStatus(row ? "admin" : "not-admin");
-    }
-
-    check();
-    const { data: sub } = supabase.auth.onAuthStateChange(() => {
-      check();
-    });
-    return () => {
-      cancelled = true;
-      sub.subscription.unsubscribe();
-    };
-  }, [supabase]);
-
-  return status;
+  const { user, loading, isAdmin } = useAuth();
+  if (loading) return "loading";
+  if (!user) return "signed-out";
+  if (isAdmin === null) return "loading";
+  return isAdmin ? "admin" : "not-admin";
 }
 
 // ---- The list ------------------------------------------------------------

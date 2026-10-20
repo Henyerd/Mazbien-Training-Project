@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/AuthProvider";
 import Button from "@/components/Button";
 import Container from "@/components/Container";
 import Field, { inputClass } from "@/components/FormField";
@@ -9,10 +11,16 @@ import { createClient } from "@/utils/supabase/client";
 
 export default function LoginForm({ next }: { next: string }) {
   const router = useRouter();
+  const { user } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Already signed in (or just confirmed by email link): nothing to do here.
+  useEffect(() => {
+    if (user) router.replace(next);
+  }, [user, router, next]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -29,7 +37,11 @@ export default function LoginForm({ next }: { next: string }) {
     });
     if (signInError) {
       setBusy(false);
-      setError("That email and password don't match. Check them and try again.");
+      setError(
+        signInError.code === "email_not_confirmed"
+          ? "Confirm your email first. Open the link we sent you, then sign in."
+          : "That email and password don't match. Check them and try again.",
+      );
       return;
     }
     router.push(next);
@@ -76,6 +88,16 @@ export default function LoginForm({ next }: { next: string }) {
           </Button>
         </div>
       </form>
+
+      <p className="mt-6 text-ink">
+        New here?{" "}
+        <Link
+          href={next === "/" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`}
+          className="font-bold text-navy underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+        >
+          Create an account
+        </Link>
+      </p>
     </Container>
   );
 }
