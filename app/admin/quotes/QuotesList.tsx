@@ -1,22 +1,66 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import Button from "@/components/Button";
 import Container from "@/components/Container";
 import StatusPill from "@/components/StatusPill";
 import { useBlueprint } from "@/components/BlueprintProvider";
 import { CURRENCY } from "@/lib/blueprint-data";
 import { formatPrice } from "@/lib/blueprint-logic";
-import { useRequestList } from "@/lib/admin-requests";
-import { formatDate, requestTitle, requestTypeLabel } from "@/lib/requests";
+import {
+  PAGE_SIZE,
+  useRequestList,
+  useStatusCounts,
+  type StatusFilter,
+} from "@/lib/admin-requests";
+import { formatDate, requestTitle, requestTypeLabel, STATUS_LABELS, STATUSES } from "@/lib/requests";
+import TopPains from "./TopPains";
+
+const FILTERS: StatusFilter[] = ["all", ...STATUSES];
+const filterLabel = (f: StatusFilter) => (f === "all" ? "All" : STATUS_LABELS[f]);
+
+function readFilter(value: string | null): StatusFilter {
+  return FILTERS.find((f) => f === value) ?? "all";
+}
+function readPage(value: string | null): number {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 ? n : 1;
+}
 
 const th = "px-4 py-3 text-left text-sm font-bold text-stone";
 const td = "px-4 py-4 align-top";
 
 export default function QuotesList() {
   const { getTier } = useBlueprint();
-  const { state, requests } = useRequestList();
   const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  // The filter and page live in the address, so Back from a request returns to the same spot.
+  const filter = readFilter(params.get("status"));
+  const page = readPage(params.get("page"));
+  const { state, requests, total } = useRequestList(filter, page);
+  const counts = useStatusCounts();
+
+  function go(nextFilter: StatusFilter, nextPage: number, replace = false) {
+    const next = new URLSearchParams();
+    if (nextFilter !== "all") next.set("status", nextFilter);
+    if (nextPage > 1) next.set("page", String(nextPage));
+    const query = next.toString();
+    const url = query ? `${pathname}?${query}` : pathname;
+    if (replace) router.replace(url, { scroll: false });
+    else router.push(url, { scroll: false });
+  }
+
+  // A link to a page that no longer exists (fewer requests now) goes back to page 1.
+  useEffect(() => {
+    if (state === "out-of-range") router.replace(filter === "all" ? pathname : `${pathname}?status=${filter}`, { scroll: false });
+  }, [state, router, pathname, filter]);
+
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const firstShown = (page - 1) * PAGE_SIZE + 1;
+  const lastShown = firstShown + requests.length - 1;
 
   return (
     <Container className="py-8 sm:py-12">
@@ -25,13 +69,37 @@ export default function QuotesList() {
         Live requests from the database.
       </p>
 
-      <p className="mt-6 text-sm text-stone" aria-live="polite">
-        {state === "loading" && "Loading…"}
+      <TopPains />
+
+      <div role="group" aria-label="Filter by status" className="mt-8 flex flex-wrap gap-2">
+        {FILTERS.map((f) => {
+          const active = f === filter;
+          return (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={active}
+              onClick={() => !active && go(f, 1)}
+              className={`inline-flex min-h-11 items-center rounded-full border-2 border-navy px-5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy ${
+                active ? "bg-navy text-white" : "bg-white text-navy hover:bg-navy/10"
+              }`}
+            >
+              {filterLabel(f)}
+              {counts && <span className="ml-2 font-normal">{counts[f]}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="mt-4 text-sm text-stone" aria-live="polite">
+        {(state === "loading" || state === "out-of-range") && "Loading…"}
         {state === "error" && "We couldn't load the requests. Refresh the page to try again."}
         {state === "ready" &&
-          (requests.length === 0
-            ? "No requests yet."
-            : `${requests.length} ${requests.length === 1 ? "request" : "requests"}`)}
+          (total === 0
+            ? filter === "all"
+              ? "No requests yet."
+              : `No ${STATUS_LABELS[filter].toLowerCase()} requests.`
+            : `Showing ${firstShown}–${lastShown} of ${total} ${total === 1 ? "request" : "requests"}`)}
       </p>
 
       <div className="mt-3 overflow-x-auto rounded-2xl bg-white shadow-card">
@@ -88,6 +156,20 @@ export default function QuotesList() {
           </tbody>
         </table>
       </div>
+
+      {state === "ready" && total > PAGE_SIZE && (
+        <nav aria-label="Pages" className="mt-6 flex flex-wrap items-center gap-4">
+          <Button variant="secondary" disabled={page <= 1} onClick={() => go(filter, page - 1)}>
+            Previous
+          </Button>
+          <span className="text-ink">
+            Page {page} of {pageCount}
+          </span>
+          <Button variant="secondary" disabled={page >= pageCount} onClick={() => go(filter, page + 1)}>
+            Next
+          </Button>
+        </nav>
+      )}
     </Container>
   );
 }

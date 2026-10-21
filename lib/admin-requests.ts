@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { createClient } from "@/utils/supabase/client";
-import type { QuoteRequest, RequestStatus, RequestType } from "./requests";
+import { STATUSES, type QuoteRequest, type RequestStatus, type RequestType } from "./requests";
 
 type Row = Record<string, unknown>;
 
@@ -80,34 +80,160 @@ const LIST_COLUMNS =
 
 export type LoadState = "loading" | "error" | "ready";
 
-/** All requests, newest first. Only the columns the list needs. */
-export function useRequestList() {
+export const PAGE_SIZE = 20;
+
+export type StatusFilter = "all" | RequestStatus;
+export type StatusCounts = Record<StatusFilter, number>;
+
+/**
+ * One page of requests, newest first, optionally only one status. Only the
+ * columns the list needs. `total` is how many requests match the filter, so the
+ * page can show "21-40 of 57". "out-of-range" means the page is past the end.
+ */
+export function useRequestList(filter: StatusFilter, page: number) {
   const supabase = useMemo(() => createClient(), []);
-  const [state, setState] = useState<LoadState>("loading");
-  const [requests, setRequests] = useState<QuoteRequest[]>([]);
+  const key = `${filter}:${page}`;
+  const [result, setResult] = useState<{
+    key: string;
+    state: Exclude<LoadState, "loading"> | "out-of-range";
+    requests: QuoteRequest[];
+    total: number;
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    supabase
+    const from = (page - 1) * PAGE_SIZE;
+    let query = supabase
       .from("requests")
-      .select(LIST_COLUMNS)
+      .select(LIST_COLUMNS, { count: "exact" })
       .order("created_at", { ascending: false })
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        if (error || !data) {
-          console.error(error);
-          setState("error");
-          return;
-        }
-        setRequests(data.map((row) => toRequest(row as Row)));
-        setState("ready");
+      .order("id")
+      .range(from, from + PAGE_SIZE - 1);
+    if (filter !== "all") query = query.eq("status", filter);
+
+    query.then(({ data, count, error }) => {
+      if (cancelled) return;
+      if (error?.code === "PGRST103") {
+        // Asked for a page past the last one (for example from an old link).
+        setResult({ key, state: "out-of-range", requests: [], total: 0 });
+      } else if (error || !data) {
+        console.error(error);
+        setResult({ key, state: "error", requests: [], total: 0 });
+      } else {
+        setResult({
+          key,
+          state: "ready",
+          requests: data.map((row) => toRequest(row as Row)),
+          total: count ?? data.length,
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, filter, page, key]);
+
+  const current = result?.key === key ? result : null;
+  return {
+    state: (current?.state ?? "loading") as LoadState | "out-of-range",
+    requests: current?.requests ?? [],
+    total: current?.total ?? 0,
+  };
+}
+
+/** How many requests each status has (and all together). Null until loaded, or if it can't be. */
+export function useStatusCounts(): StatusCounts | null {
+  const supabase = useMemo(() => createClient(), []);
+  const [counts, setCounts] = useState<StatusCounts | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all(
+      STATUSES.map((status) =>
+        supabase
+          .from("requests")
+          .select("id", { count: "exact", head: true })
+          .eq("status", status),
+      ),
+    ).then((results) => {
+      if (cancelled) return;
+      if (results.some((r) => r.error || r.count === null)) {
+        console.error(results.find((r) => r.error)?.error);
+        return;
+      }
+      const next = { all: 0 } as StatusCounts;
+      STATUSES.forEach((status, i) => {
+        next[status] = results[i].count ?? 0;
+        next.all += next[status];
       });
+      setCounts(next);
+    });
     return () => {
       cancelled = true;
     };
   }, [supabase]);
 
-  return { state, requests };
+  return counts;
+}
+
+export interface PainCount {
+  id: string;
+  label: string;
+  count: number;
+}
+
+/** The most common pains across all requests, most common first. */
+export function useTopPains(limit = 5): { state: LoadState; pains: PainCount[] } {
+  const supabase = useMemo(() => createClient(), []);
+  const [result, setResult] = useState<{ state: "error" | "ready"; pains: PainCount[] } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    // The database hands back up to 1000 rows at a time, so read every page, then count.
+    async function load() {
+      const tally = new Map<string, PainCount>();
+      const CHUNK = 1000;
+      for (let from = 0; ; from += CHUNK) {
+        const { data, error } = await supabase
+          .from("request_pains")
+          .select("request_id, pain_id, pains(label)")
+          .order("request_id")
+          .order("pain_id")
+          .range(from, from + CHUNK - 1);
+        if (error || !data) throw error;
+        for (const row of data as unknown as { pain_id: string; pains: { label: string } | null }[]) {
+          const entry = tally.get(row.pain_id) ?? {
+            id: row.pain_id,
+            label: row.pains?.label ?? row.pain_id,
+            count: 0,
+          };
+          entry.count += 1;
+          tally.set(row.pain_id, entry);
+        }
+        if (data.length < CHUNK) break;
+      }
+      // Ties keep a steady order (by name) so the card doesn't shuffle between visits.
+      return [...tally.values()]
+        .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+        .slice(0, limit);
+    }
+
+    load().then(
+      (pains) => {
+        if (!cancelled) setResult({ state: "ready", pains });
+      },
+      (error) => {
+        console.error(error);
+        if (!cancelled) setResult({ state: "error", pains: [] });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, limit]);
+
+  return { state: result?.state ?? "loading", pains: result?.pains ?? [] };
 }
 
 // ---- One request ---------------------------------------------------------
