@@ -16,7 +16,7 @@ const linkClass =
 function ExpertBanner() {
   return (
     <p className="rounded-2xl border-2 border-navy bg-white p-5 text-ink shadow-card">
-      Some of your goals need a custom plan. A Mazbien expert can help.{" "}
+      Some of your needs call for a custom plan. A Mazbien expert can help.{" "}
       <Link href="/expert" className={linkClass}>
         Talk to an expert
       </Link>

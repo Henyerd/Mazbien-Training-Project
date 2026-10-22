@@ -7,8 +7,8 @@ export const metadata: Metadata = {
 };
 
 const steps = [
-  { title: "Answer a few questions", text: "Tell us about your team and what you want it to be able to do." },
-  { title: "Get a recommendation", text: "We match you to the training package that fits your goals." },
+  { title: "Answer a few questions", text: "Tell us about your team and where it loses the most time." },
+  { title: "Get a recommendation", text: "We match you to the training package that fixes those problems." },
   { title: "See your starting price", text: "Know what it costs before you talk to anyone." },
 ];
 

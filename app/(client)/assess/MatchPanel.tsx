@@ -45,7 +45,7 @@ export default function MatchPanel({
 
         {needsExpert && (
           <p className="mt-4 border-t border-stone/25 pt-4 text-ink">
-            Some of your goals need a custom plan. A Mazbien expert can help.{" "}
+            Some of your needs call for a custom plan. A Mazbien expert can help.{" "}
             <Link
               href="/expert"
               className="font-bold text-navy underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
