@@ -12,44 +12,76 @@ const steps = [
   { title: "See your starting price", text: "Know what it costs before you talk to anyone." },
 ];
 
+// Navy lines at very low opacity: a fine grid every 24px with a slightly stronger line every
+// 120px, like drafting paper. It fades out toward the right and bottom so it never reaches the cards.
+const blueprintGrid: React.CSSProperties = {
+  backgroundImage: [
+    "linear-gradient(to right, rgb(31 58 95 / 0.09) 1px, transparent 1px)",
+    "linear-gradient(to bottom, rgb(31 58 95 / 0.09) 1px, transparent 1px)",
+    "linear-gradient(to right, rgb(31 58 95 / 0.045) 1px, transparent 1px)",
+    "linear-gradient(to bottom, rgb(31 58 95 / 0.045) 1px, transparent 1px)",
+  ].join(", "),
+  backgroundSize: "120px 120px, 120px 120px, 24px 24px, 24px 24px",
+  maskImage: "radial-gradient(ellipse 90% 100% at 20% 30%, black 35%, transparent 100%)",
+  WebkitMaskImage: "radial-gradient(ellipse 90% 100% at 20% 30%, black 35%, transparent 100%)",
+};
+
+// Softens the top and bottom edges so the background never ends in a hard line.
+const fadeEdges: React.CSSProperties = {
+  maskImage: "linear-gradient(to bottom, transparent 0, black 3.5rem, black 55%, transparent 100%)",
+  WebkitMaskImage:
+    "linear-gradient(to bottom, transparent 0, black 3.5rem, black 55%, transparent 100%)",
+};
+
 export default function HomePage() {
   return (
-    <Container className="py-12 sm:py-20">
-      <section className="max-w-3xl">
-        <h1 className="text-4xl font-bold leading-tight text-ink sm:text-6xl">
-          Your team&apos;s AI training plan, priced in minutes.
-        </h1>
-        <p className="mt-6 text-lg text-ink sm:text-xl">
-          Answer a few questions, get a recommended package, and see a starting price. No sales
-          call needed.
-        </p>
-        <div className="mt-10 flex flex-wrap items-center gap-4">
-          <Button href="/assess/team">Start</Button>
-          <Button href="/packages" variant="secondary">
-            Browse packages
-          </Button>
-        </div>
-      </section>
+    <div className="relative isolate overflow-hidden">
+      {/* Decoration only: sits behind the hero and never takes clicks or screen reader attention. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem] sm:h-[34rem]"
+        style={fadeEdges}
+      >
+        <div className="absolute inset-0" style={blueprintGrid} />
+        <div className="absolute top-0 -right-24 h-56 w-56 rounded-full bg-coral/25 blur-3xl sm:top-2 sm:-right-16 sm:h-[26rem] sm:w-[26rem]" />
+      </div>
+      <Container className="py-12 sm:py-20">
+        <section className="max-w-3xl">
+          <h1 className="text-4xl font-bold leading-tight text-ink sm:text-6xl">
+            Your team&apos;s AI training plan, priced in minutes.
+          </h1>
+          <p className="mt-6 text-lg text-ink sm:text-xl">
+            Answer a few questions, get a recommended package, and see a starting price. No sales
+            call needed.
+          </p>
+          <div className="mt-10 flex flex-wrap items-center gap-4">
+            <Button href="/assess/team">Start</Button>
+            <Button href="/packages" variant="secondary">
+              Browse packages
+            </Button>
+          </div>
+        </section>
 
-      <section className="mt-20 sm:mt-28" aria-labelledby="how-it-works">
-        <h2 id="how-it-works" className="text-2xl font-bold text-ink">
-          How it works
-        </h2>
-        <ol className="mt-6 grid gap-6 sm:grid-cols-3">
-          {steps.map((step, i) => (
-            <li key={step.title} className="rounded-2xl bg-white p-6 shadow-card">
-              <span
-                aria-hidden="true"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-navy font-bold text-white"
-              >
-                {i + 1}
-              </span>
-              <h3 className="mt-4 text-lg font-bold text-ink">{step.title}</h3>
-              <p className="mt-2 text-stone">{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-    </Container>
+        <section className="mt-20 sm:mt-28" aria-labelledby="how-it-works">
+          <h2 id="how-it-works" className="text-2xl font-bold text-ink">
+            How it works
+          </h2>
+          <ol className="mt-6 grid gap-6 sm:grid-cols-3">
+            {steps.map((step, i) => (
+              <li key={step.title} className="rounded-2xl bg-white p-6 shadow-card">
+                <span
+                  aria-hidden="true"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-navy font-bold text-white"
+                >
+                  {i + 1}
+                </span>
+                <h3 className="mt-4 text-lg font-bold text-ink">{step.title}</h3>
+                <p className="mt-2 text-stone">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </Container>
+    </div>
   );
 }
