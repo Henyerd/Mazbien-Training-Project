@@ -10,7 +10,7 @@ export default function MatchPanel({
   headcount: number;
 }) {
   const { tier, needsExpert, summary } = recommendation;
-  const note = tier ? headcountNote(headcount) : null;
+  const note = tier ? headcountNote(tier, headcount) : null;
 
   return (
     <section

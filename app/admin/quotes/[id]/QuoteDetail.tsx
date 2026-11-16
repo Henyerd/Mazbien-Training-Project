@@ -296,6 +296,12 @@ export default function QuoteDetail({ id }: { id: string }) {
                       <dt className="text-ink">{quote.tierName} package</dt>
                       <dd className="font-bold text-ink">{formatPrice(quote.base)}</dd>
                     </div>
+                    {quote.seatFee > 0 && (
+                      <div className="flex justify-between gap-4">
+                        <dt className="text-ink">Extra people</dt>
+                        <dd className="font-bold text-ink">+{formatPrice(quote.seatFee)}</dd>
+                      </div>
+                    )}
                     <div className="flex justify-between gap-4">
                       <dt className="text-ink">Delivery: {quote.deliveryLabel}</dt>
                       <dd className="font-bold text-ink">
@@ -316,9 +322,6 @@ export default function QuoteDetail({ id }: { id: string }) {
                       </dd>
                     </div>
                   </dl>
-                  {quote.headcountNote && (
-                    <p className="mt-4 text-sm text-stone">{quote.headcountNote}</p>
-                  )}
                 </div>
               </section>
             </>

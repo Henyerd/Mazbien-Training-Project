@@ -5,7 +5,7 @@
 import {
   COPY,
   HANDS_ON_OPTIONS,
-  INCLUDED_HEADCOUNT,
+  IN_PERSON_DELIVERY_ID,
   type Catalog,
   type Pain,
   type Tier,
@@ -16,9 +16,19 @@ export function formatPrice(amount: number): string {
   return `$${amount.toLocaleString("en-CA")}`;
 }
 
-/** The "covers up to 5 people" note, or null when the headcount fits. */
-export function headcountNote(headcount: number): string | null {
-  return headcount > INCLUDED_HEADCOUNT ? COPY.headcountNote : null;
+/** Whole cents, so sums of prices never show floating-point leftovers. */
+const roundMoney = (amount: number) => Math.round(amount * 100) / 100;
+
+/** People above what the package's base price covers. */
+export function extraSeats(tier: Tier, headcount: number): number {
+  return Math.max(0, headcount - tier.includedSeats);
+}
+
+/** "Includes up to 5 people. 3 extra people at $27 each.", or null when the headcount fits. */
+export function headcountNote(tier: Tier, headcount: number): string | null {
+  const extra = extraSeats(tier, headcount);
+  if (extra === 0) return null;
+  return `Includes up to ${tier.includedSeats} people. ${extra} extra ${extra === 1 ? "person" : "people"} at ${formatPrice(tier.perSeatAbove)} each.`;
 }
 
 export interface Recommendation {
@@ -33,6 +43,10 @@ export interface Recommendation {
 
 export interface PriceBreakdown {
   base: number;
+  /** How many people are above what the base price covers. */
+  extraSeats: number;
+  /** extraSeats times the package's per-person price. */
+  seatFee: number;
   delivery: number;
   total: number;
   headcountNote: string | null;
@@ -127,15 +141,26 @@ export function createBlueprint(catalog: Catalog) {
     return deliveryOptions.find((d) => d.id === id)?.label ?? "Not chosen";
   }
 
+  /**
+   * total = base price
+   *       + max(0, headcount - included seats) * per-person price
+   *       + delivery fee (only for in-person delivery)
+   * The same rule runs in the database (submit_request), which is the one that counts
+   * for a saved request. If you change this, change that too.
+   */
   function calculatePrice(tierId: TierId, deliveryId: string, headcount: number): PriceBreakdown {
     const tier = getTier(tierId);
     if (!tier) throw new Error(`Unknown package: ${tierId}`);
-    const delivery = deliveryOptions.find((d) => d.id === deliveryId)?.fee ?? 0;
+    const extra = extraSeats(tier, headcount);
+    const seatFee = roundMoney(extra * tier.perSeatAbove);
+    const delivery = deliveryId === IN_PERSON_DELIVERY_ID ? tier.deliveryFee : 0;
     return {
       base: tier.basePrice,
+      extraSeats: extra,
+      seatFee,
       delivery,
-      total: tier.basePrice + delivery,
-      headcountNote: headcountNote(headcount),
+      total: roundMoney(tier.basePrice + seatFee + delivery),
+      headcountNote: headcountNote(tier, headcount),
       addOnsNote: COPY.addOnsNote,
     };
   }

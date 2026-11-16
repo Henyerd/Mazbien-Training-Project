@@ -19,9 +19,13 @@
 -- is client@blueprint-demo.com, the demo client account you created: 4 requests use it.
 --
 -- Prices, recommended packages and starting totals are NOT typed in. They are
--- worked out here from the packages, pains and delivery_options tables, using
--- the same rule as submit_request(): the recommended package is the highest
--- one needed by any selected pain or by the hands-on answer.
+-- worked out here from the packages, pains, delivery_options and pricing_rules
+-- tables, using the same rules as submit_request(): the recommended package is
+-- the highest one needed by any selected pain or by the hands-on answer, and
+--   total = base_price + max(0, headcount - included_seats) * per_seat_above
+--         + delivery_fee (only if in-person).
+--
+-- Needs 001_schema.sql and 002_pricing_rules.sql to have been run.
 
 begin;
 
@@ -37,8 +41,9 @@ begin
      or (select count(*) from public.add_ons where id in
            ('chatbots', 'video', 'website', 'content', 'industry')) <> 5
      or (select count(*) from public.delivery_options where id in ('virtual', 'in-person')) <> 2
+     or (select count(*) from public.pricing_rules where tier in ('bronze', 'silver', 'gold')) <> 3
   then
-    raise exception 'The packages, pains, add-ons or delivery options are missing. Nothing was changed.';
+    raise exception 'The packages, pains, add-ons, delivery options or pricing rules are missing. Run 001 and 002 first. Nothing was changed.';
   end if;
 
   if not exists (select 1 from auth.users where lower(email) = 'client@blueprint-demo.com') then
@@ -163,7 +168,7 @@ insert into public.requests (
   contact_name, contact_email, contact_phone, company_name,
   team, headcount, ai_comfort,
   hands_on_package_id, pain_other_text, blockers, blocker_other_text, success_text, tried_text, message,
-  delivery_id, recommended_package_id, package_id, base_price, delivery_fee, starting_total
+  delivery_id, recommended_package_id, package_id, base_price, seat_fee, delivery_fee, starting_total
 )
 select
   s.id,
@@ -181,9 +186,13 @@ select
   s.delivery,
   s.recommended,
   s.chosen_package,
-  pk.base_price,
-  d.fee,
-  pk.base_price + d.fee
+  pr.base_price,
+  greatest(0, s.headcount - pr.included_seats) * pr.per_seat_above,
+  case when s.request_type = 'expert' then null
+       when s.delivery = 'in-person' then pr.delivery_fee else 0 end,
+  pr.base_price
+    + greatest(0, s.headcount - pr.included_seats) * pr.per_seat_above
+    + case when s.delivery = 'in-person' then pr.delivery_fee else 0 end
 from (
   select
     t.*,
@@ -210,8 +219,8 @@ from (
     )) end as chosen_package
   from seed_requests t
 ) s
-left join public.packages pk on pk.id = s.chosen_package
-left join public.delivery_options d on d.id = s.delivery;
+-- Expert requests have no package, so no rule matches and their price columns stay empty.
+left join public.pricing_rules pr on pr.tier = s.chosen_package;
 
 -- ---------------------------------------------------------------------------
 -- 4. What hangs off each request

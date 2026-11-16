@@ -33,6 +33,15 @@ export default function PriceBreakdown({
             <dt className="text-ink">{tier.name} package</dt>
             <dd className="font-bold text-ink">{formatPrice(price.base)}</dd>
           </div>
+          {price.extraSeats > 0 && (
+            <div className="flex justify-between gap-4">
+              <dt className="text-ink">
+                Extra {price.extraSeats === 1 ? "person" : "people"} ({price.extraSeats} ×{" "}
+                {formatPrice(tier.perSeatAbove)})
+              </dt>
+              <dd className="font-bold text-ink">+{formatPrice(price.seatFee)}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-4">
             <dt className="text-ink">Delivery: {delivery?.label ?? "Virtual"}</dt>
             <dd className="font-bold text-ink">
@@ -48,7 +57,9 @@ export default function PriceBreakdown({
           </div>
         </dl>
 
-        {price.headcountNote && <p className="mt-4 text-sm text-stone">{price.headcountNote}</p>}
+        <p className="mt-4 text-sm text-stone">
+          {tier.name} includes up to {tier.includedSeats} people.
+        </p>
         <p className="mt-2 text-sm text-stone">{price.addOnsNote}</p>
       </div>
     </section>

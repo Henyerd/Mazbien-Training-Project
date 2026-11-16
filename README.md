@@ -32,10 +32,16 @@ Built with Next.js (App Router), Tailwind CSS and Supabase (database and sign-in
 
 ## Database (Supabase)
 
-- `supabase/migrations/001_schema.sql` creates every table, the security rules (Row Level Security on every table) and the reference data (3 packages, 10 pains, 5 add-ons, 2 delivery options). Run it once on a new project in the SQL Editor.
-- `supabase/seed.sql` wipes all requests (and their pains, add-ons and notes) and loads 60 fake ones. Paste it into the SQL Editor and run it; run it again any time to reset. It never touches the packages, pains, add-ons, delivery options or admins. Everything in it is invented. Four requests use `client@blueprint-demo.com`, so that demo account's My requests page has data.
-- Prices and pains live in the tables, so they can be changed without code.
-- Clients send requests through the `submit_request()` function, which checks every answer and works out the price itself.
+- `supabase/migrations/` holds the schema, run in order in the SQL Editor (each once):
+  1. `001_schema.sql` creates every table, the security rules (Row Level Security on every table), `submit_request()` and the reference data (3 packages, 10 pains, 5 add-ons, 2 delivery options).
+  2. `002_pricing_rules.sql` adds the `pricing_rules` table, a `seat_fee` column on requests, and replaces `submit_request()` with the new pricing. Safe to run while the previous version of the site is live.
+  3. `003_drop_old_price_columns.sql` removes the old `packages.base_price` and `delivery_options.fee` columns. Run it only after the version of the site that reads `pricing_rules` is deployed.
+- `supabase/seed.sql` wipes all requests (and their pains, add-ons and notes) and loads 60 fake ones. Paste it into the SQL Editor and run it; run it again any time to reset. It needs 001 and 002 run first. It never touches the packages, pains, add-ons, delivery options, pricing rules or admins. Everything in it is invented. Four requests use `client@blueprint-demo.com`, so that demo account's My requests page has data.
+- Prices live in the `pricing_rules` table (one row per package), so Mazbien can change them without code. A quote total is:
+  `base_price + max(0, headcount - included_seats) * per_seat_above + delivery_fee` (the delivery fee only for in-person training).
+  The rule is written twice, in `lib/blueprint-logic.ts` (what the visitor sees) and in `submit_request()` (what gets saved). The database copy is the one that counts. Change both together.
+- Pains and add-ons live in tables too.
+- Clients send requests through the `submit_request()` function, which checks every answer and works out the package and price itself.
 
 ### Making someone an admin
 

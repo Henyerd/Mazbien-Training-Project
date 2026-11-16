@@ -47,6 +47,7 @@ function toRequest(row: Row): QuoteRequest {
     recommendedTier: (row.recommended_package_id as string | null) ?? null,
     tier: (row.package_id as string | null) ?? null,
     basePrice: num(row.base_price),
+    seatFee: num(row.seat_fee),
     deliveryFee: num(row.delivery_fee),
     startingPrice: num(row.starting_total),
     addOns: addOns

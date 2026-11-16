@@ -1,4 +1,4 @@
-// Reads packages, pains, add-ons and delivery options from Supabase.
+// Reads packages, pricing rules, pains, add-ons and delivery options from Supabase.
 // Server only: layouts call getCatalog() and hand the result to the browser
 // through BlueprintProvider. Mazbien changes these tables in Supabase, so
 // there is no cache: every page view reads the current prices.
@@ -13,8 +13,14 @@ interface PackageRow {
   name: string;
   tagline: string;
   length_days: number;
-  base_price: number | string;
   inclusions: string[];
+}
+interface PricingRuleRow {
+  tier: string;
+  base_price: number | string;
+  included_seats: number;
+  per_seat_above: number | string;
+  delivery_fee: number | string;
 }
 interface PainRow {
   id: string;
@@ -32,7 +38,6 @@ interface AddOnRow {
 interface DeliveryRow {
   id: string;
   label: string;
-  fee: number | string;
 }
 
 function fail(what: string, message: string): never {
@@ -59,27 +64,40 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
     global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
   });
 
-  const [packages, pains, addOns, delivery] = await Promise.all([
+  const [packages, rules, pains, addOns, delivery] = await Promise.all([
     supabase.from("packages").select("*").eq("is_active", true).order("rank"),
+    supabase.from("pricing_rules").select("*"),
     supabase.from("pains").select("*").eq("is_active", true).order("sort_order"),
     supabase.from("add_ons").select("*").eq("is_active", true).order("sort_order"),
     supabase.from("delivery_options").select("*").eq("is_active", true).order("sort_order"),
   ]);
 
   if (packages.error) fail("packages", packages.error.message);
+  if (rules.error) fail("pricing rules", rules.error.message);
   if (pains.error) fail("pains", pains.error.message);
   if (addOns.error) fail("add-ons", addOns.error.message);
   if (delivery.error) fail("delivery options", delivery.error.message);
 
-  const tiers: Tier[] = (packages.data as PackageRow[]).map((p) => ({
-    id: p.id,
-    name: p.name,
-    tagline: p.tagline,
-    lengthDays: p.length_days,
-    basePrice: Number(p.base_price),
-    inclusions: p.inclusions,
-  }));
-  if (tiers.length === 0) fail("packages", "there are no active packages");
+  const ruleByTier = new Map((rules.data as PricingRuleRow[]).map((r) => [r.tier, r]));
+
+  const tiers: Tier[] = (packages.data as PackageRow[])
+    // A package with no pricing rule can't be priced (the database refuses it too), so leave it out.
+    .filter((p) => ruleByTier.has(p.id))
+    .map((p) => {
+      const rule = ruleByTier.get(p.id) as PricingRuleRow;
+      return {
+        id: p.id,
+        name: p.name,
+        tagline: p.tagline,
+        lengthDays: p.length_days,
+        basePrice: Number(rule.base_price),
+        includedSeats: rule.included_seats,
+        perSeatAbove: Number(rule.per_seat_above),
+        deliveryFee: Number(rule.delivery_fee),
+        inclusions: p.inclusions,
+      };
+    });
+  if (tiers.length === 0) fail("packages", "there are no active packages with a pricing rule");
 
   const tierIds = new Set(tiers.map((t) => t.id));
 
@@ -104,7 +122,6 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
   const deliveryOptions: DeliveryOption[] = (delivery.data as DeliveryRow[]).map((d) => ({
     id: d.id,
     label: d.label,
-    fee: Number(d.fee),
   }));
   if (deliveryOptions.length === 0) fail("delivery options", "there are no active options");
 

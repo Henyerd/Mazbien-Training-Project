@@ -1,6 +1,6 @@
 "use client";
 
-import { CURRENCY, INCLUDED_HEADCOUNT, type Tier } from "@/lib/blueprint-data";
+import { CURRENCY, type Tier } from "@/lib/blueprint-data";
 import { formatPrice } from "@/lib/blueprint-logic";
 import Button from "./Button";
 import { useBlueprint } from "./BlueprintProvider";
@@ -63,7 +63,8 @@ export default function TierCard({
         <span className="text-sm text-stone">{CURRENCY}</span>
       </p>
       <p className="mt-1 text-sm text-stone">
-        {tier.lengthDays} days · covers 1 to {INCLUDED_HEADCOUNT} people
+        {tier.lengthDays} days · covers 1 to {tier.includedSeats} people, then{" "}
+        {formatPrice(tier.perSeatAbove)} each
       </p>
 
       <p className="mt-6 font-bold text-ink">

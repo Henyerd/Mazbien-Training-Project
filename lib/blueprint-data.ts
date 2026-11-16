@@ -1,10 +1,12 @@
 // Settings and wording that stay in code, plus the shapes of the data that
-// lives in the database. Packages, pains, add-ons and delivery options (and so
-// every price) are read from Supabase: see lib/catalog.ts. Prices are sample
-// placeholders in CAD.
+// lives in the database. Packages, pains, add-ons and delivery options are read
+// from Supabase, and every price comes from its pricing_rules table: see
+// lib/catalog.ts. Prices are sample placeholders in CAD.
 
 export const CURRENCY = "CAD";
-export const INCLUDED_HEADCOUNT = 5; // base price covers 1 to 5 people
+
+/** The delivery option that carries a delivery fee. Every other option is included in the price. */
+export const IN_PERSON_DELIVERY_ID = "in-person";
 
 /** A package id from the database, such as "bronze". */
 export type TierId = string;
@@ -14,7 +16,14 @@ export interface Tier {
   name: string;
   tagline: string;
   lengthDays: number;
+  /** From pricing_rules: what the package costs for up to `includedSeats` people. */
   basePrice: number;
+  /** How many people the base price covers. */
+  includedSeats: number;
+  /** Price of each person above `includedSeats`. */
+  perSeatAbove: number;
+  /** Charged when the training is delivered in person. */
+  deliveryFee: number;
   /** Inclusions added at this tier. Tiers are cumulative. */
   inclusions: string[];
 }
@@ -61,7 +70,6 @@ export const HANDS_ON_OPTIONS: HandsOnOption[] = [
 export interface DeliveryOption {
   id: string;
   label: string;
-  fee: number;
 }
 
 export interface AddOn {
@@ -98,8 +106,6 @@ export const AI_USE_OPTIONS = [
 ];
 
 export const COPY = {
-  headcountNote:
-    "Pricing shown covers up to 5 people. Your consultant will confirm pricing for your team size.",
   addOnsNote: "Your consultant may tailor this with add-ons for your industry.",
   dataSafetyNote: "A Mazbien expert can walk you through keeping your data safe.",
   samplePricesNote: "Prices are sample placeholders. All prices are in CAD.",

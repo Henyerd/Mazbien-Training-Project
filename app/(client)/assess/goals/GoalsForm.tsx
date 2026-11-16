@@ -8,7 +8,7 @@ import Container from "@/components/Container";
 import Field, { inputClass } from "@/components/FormField";
 import RadioCard from "@/components/RadioCard";
 import StepProgress from "@/components/StepProgress";
-import { AI_USE_OPTIONS, HANDS_ON_OPTIONS } from "@/lib/blueprint-data";
+import { AI_USE_OPTIONS, HANDS_ON_OPTIONS, IN_PERSON_DELIVERY_ID } from "@/lib/blueprint-data";
 import { formatPrice } from "@/lib/blueprint-logic";
 import { parseHeadcount, useIntake, useIntakeGuard } from "../../intake-context";
 import MatchPanel from "../MatchPanel";
@@ -115,7 +115,11 @@ export default function GoalsForm() {
                   name="delivery"
                   value={option.id}
                   label={option.label}
-                  detail={option.fee === 0 ? "Included" : `+${formatPrice(option.fee)}`}
+                  detail={
+                    option.id === IN_PERSON_DELIVERY_ID
+                      ? `+${formatPrice((recommendation.tier ?? catalog.tiers[0]).deliveryFee)}`
+                      : "Included"
+                  }
                   checked={intake.delivery === option.id}
                   onChange={() => update({ delivery: option.id })}
                 />

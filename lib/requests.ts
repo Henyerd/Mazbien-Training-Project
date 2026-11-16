@@ -3,7 +3,7 @@
 // one and lib/admin-requests.ts to read and update them).
 
 import { BLOCKERS, HANDS_ON_OPTIONS, type TierId } from "./blueprint-data";
-import { headcountNote, type Blueprint } from "./blueprint-logic";
+import type { Blueprint } from "./blueprint-logic";
 
 export const STATUSES = ["new", "contacted", "confirmed", "lost"] as const;
 export type RequestStatus = (typeof STATUSES)[number];
@@ -51,6 +51,8 @@ export interface QuoteRequest {
   recommendedTier: TierId | null;
   tier: TierId | null;
   basePrice: number | null;
+  /** What the people above the package's included seats cost. */
+  seatFee: number | null;
   deliveryFee: number | null;
   startingPrice: number | null;
   // Set by the consultant on the admin side
@@ -62,11 +64,12 @@ export interface Quote {
   /** The package name, or its id if the package has since been switched off. */
   tierName: string;
   base: number;
+  /** The extra-people charge as quoted (0 when the team fit the package). */
+  seatFee: number;
   deliveryLabel: string;
   delivery: number;
   addOns: { id: string; label: string; price: number }[];
   total: number;
-  headcountNote: string | null;
 }
 
 /**
@@ -74,7 +77,14 @@ export interface Quote {
  * add-ons applied. Null for custom-plan (expert) requests, which have no package.
  */
 export function getQuote(blueprint: Blueprint, request: QuoteRequest): Quote | null {
-  if (!request.tier || request.basePrice === null || request.deliveryFee === null) return null;
+  if (
+    !request.tier ||
+    request.basePrice === null ||
+    request.seatFee === null ||
+    request.deliveryFee === null
+  ) {
+    return null;
+  }
   const addOns = request.addOns.map((a) => ({
     id: a.id,
     label: blueprint.catalog.addOns.find((x) => x.id === a.id)?.label ?? a.id,
@@ -83,11 +93,15 @@ export function getQuote(blueprint: Blueprint, request: QuoteRequest): Quote | n
   return {
     tierName: blueprint.getTier(request.tier)?.name ?? request.tier,
     base: request.basePrice,
+    seatFee: request.seatFee,
     deliveryLabel: request.delivery ? blueprint.deliveryLabel(request.delivery) : "Not chosen",
     delivery: request.deliveryFee,
     addOns,
-    total: request.basePrice + request.deliveryFee + addOns.reduce((sum, a) => sum + a.price, 0),
-    headcountNote: request.headcount !== null ? headcountNote(request.headcount) : null,
+    total:
+      request.basePrice +
+      request.seatFee +
+      request.deliveryFee +
+      addOns.reduce((sum, a) => sum + a.price, 0),
   };
 }
 
