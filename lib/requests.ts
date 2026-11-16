@@ -47,6 +47,9 @@ export interface QuoteRequest {
   success: string;
   tried: string;
   delivery: string; // a delivery option id, or "" if never chosen
+  /** The in-person training date the client picked ("YYYY-MM-DD") and its part of day, or "" if none. */
+  slotDay: string;
+  slotPart: string;
   // The quote at the moment the request was sent. Later price changes never touch it.
   recommendedTier: TierId | null;
   tier: TierId | null;

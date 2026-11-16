@@ -36,6 +36,7 @@ Built with Next.js (App Router), Tailwind CSS and Supabase (database and sign-in
   1. `001_schema.sql` creates every table, the security rules (Row Level Security on every table), `submit_request()` and the reference data (3 packages, 10 pains, 5 add-ons, 2 delivery options).
   2. `002_pricing_rules.sql` adds the `pricing_rules` table, a `seat_fee` column on requests, and replaces `submit_request()` with the new pricing. Safe to run while the previous version of the site is live.
   3. `003_drop_old_price_columns.sql` removes the old `packages.base_price` and `delivery_options.fee` columns. Run it only after the version of the site that reads `pricing_rules` is deployed.
+  4. `004_booking_slots.sql` adds the training date (`slot_day`, `slot_part`) to requests, the `taken_slots()` lookup, and updates `submit_request()` to save a date. Safe to run before the site that sends dates is deployed.
 - `supabase/seed.sql` wipes all requests (and their pains, add-ons and notes) and loads 60 fake ones. Paste it into the SQL Editor and run it; run it again any time to reset. It needs 001 and 002 run first. It never touches the packages, pains, add-ons, delivery options, pricing rules or admins. Everything in it is invented. Four requests use `client@blueprint-demo.com`, so that demo account's My requests page has data.
 - Prices live in the `pricing_rules` table (one row per package), so Mazbien can change them without code. A quote total is:
   `base_price + max(0, headcount - included_seats) * per_seat_above + delivery_fee` (the delivery fee only for in-person training).
@@ -51,6 +52,18 @@ Create the account first (sign up on the site), then run this in the SQL Editor 
 insert into public.admins (user_id)
 select id from auth.users where email = 'someone@example.com';
 ```
+
+## In-person training dates (Google Calendar)
+
+When a client picks in-person delivery, the intake shows open half-day blocks from Mazbien's shared booking calendar (Mon-Fri, 9-1 and 1-5 Mountain Time, the next 30 days, starting tomorrow). If any come back, picking one is required. If none come back for any reason (Google down, a slow answer, a missing key, a fully booked calendar), the intake says "A consultant will confirm your date" and carries on, and the request saves without a date.
+
+- The browser only calls our own `GET /api/availability`. That route (server only) asks Google's freeBusy API, which returns busy times and never event titles, using a service account. Errors are logged on the server; the key never is.
+- The service account only has read access, so it can't create calendar events. A chosen block is saved on the request (`slot_day` + `slot_part`) and shown on the admin request page; a consultant adds it to the calendar by hand. To avoid double bookings, blocks already requested by another active request are hidden.
+- Set two environment variables, in `.env.local` and in Vercel (Settings > Environment Variables, Production). Do not prefix them with `NEXT_PUBLIC_`, which would send them to browsers:
+  - `GOOGLE_SERVICE_ACCOUNT_JSON_BASE64`: the service account key file as one base64 line. Make it with `base64 -i path/to/key.json | tr -d '\n' | pbcopy`, then paste.
+  - `GOOGLE_CALENDAR_ID`: the calendar to read (for a Google calendar, its email address; for the prototype, the calendar that stands in for Mazbien's).
+- The Google Calendar API must be enabled on the Google Cloud project, and the calendar shared with the service account's email ("See only free/busy" is enough).
+- The hours are read in the zone set by `BOOKING_TIMEZONE` in `lib/availability.ts` (`America/Edmonton`). Time zone rules differ between systems for Alberta, so change that one line if "Mountain Time" should mean something else (for example `America/Denver`). Dates are stored as a local date plus morning/afternoon, so the database never depends on time zone rules.
 
 ## Sign-in setup (Supabase and Vercel)
 

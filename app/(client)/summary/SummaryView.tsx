@@ -9,6 +9,8 @@ import ContactFields from "@/components/ContactFields";
 import Container from "@/components/Container";
 import Field, { inputClass } from "@/components/FormField";
 import PriceBreakdown from "@/components/PriceBreakdown";
+import { slotLabel } from "@/lib/availability";
+import { IN_PERSON_DELIVERY_ID } from "@/lib/blueprint-data";
 import { submitRequest } from "@/lib/submit-request";
 import { contactErrors } from "@/lib/validation";
 import {
@@ -46,7 +48,13 @@ export default function SummaryView() {
     setFailed(false);
     try {
       const saved = await submitRequest(intake, tier, type);
-      update({ requestId: saved.id, requestType: type, sentPackageId: saved.packageId ?? "" });
+      update({
+        requestId: saved.id,
+        requestType: type,
+        sentPackageId: saved.packageId ?? "",
+        sentSlotDay: saved.slotDay ?? "",
+        sentSlotPart: saved.slotPart ?? "",
+      });
       router.push(`/confirmation?type=${type}`);
     } catch (error) {
       console.error(error);
@@ -93,6 +101,14 @@ export default function SummaryView() {
                   {tier.name} · {tier.lengthDays} days
                 </dd>
               </div>
+              {intake.delivery === IN_PERSON_DELIVERY_ID && (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-stone">Training date</dt>
+                  <dd className="text-right font-bold text-ink">
+                    {slotLabel(intake.slotDay, intake.slotPart) || "A consultant will confirm your date"}
+                  </dd>
+                </div>
+              )}
             </dl>
 
             <h3 className="mt-6 font-bold text-ink">What&apos;s included</h3>

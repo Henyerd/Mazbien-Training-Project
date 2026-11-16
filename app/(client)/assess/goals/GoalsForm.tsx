@@ -7,9 +7,11 @@ import { useBlueprint } from "@/components/BlueprintProvider";
 import Container from "@/components/Container";
 import Field, { inputClass } from "@/components/FormField";
 import RadioCard from "@/components/RadioCard";
+import SlotPicker from "@/components/SlotPicker";
 import StepProgress from "@/components/StepProgress";
 import { AI_USE_OPTIONS, HANDS_ON_OPTIONS, IN_PERSON_DELIVERY_ID } from "@/lib/blueprint-data";
 import { formatPrice } from "@/lib/blueprint-logic";
+import { useAvailability } from "@/lib/use-availability";
 import { parseHeadcount, useIntake, useIntakeGuard } from "../../intake-context";
 import MatchPanel from "../MatchPanel";
 
@@ -23,13 +25,24 @@ export default function GoalsForm() {
     [recommend, intake.pains, intake.handsOn],
   );
 
+  const inPerson = intake.delivery === IN_PERSON_DELIVERY_ID;
+  const availability = useAvailability(inPerson);
+
   if (!allowed) return null;
 
-  const complete = intake.handsOn !== "" && intake.aiUse !== "" && intake.delivery !== "";
+  // When open dates come back, picking one is required. If none do, for any reason,
+  // the client carries on and a consultant confirms the date.
+  const slotPicked = availability.slots.some((s) => s.day === intake.slotDay && s.part === intake.slotPart);
+  const needsSlot = inPerson && availability.status === "ok" && !slotPicked;
+  const checkingDates = inPerson && availability.status === "loading";
+
+  const complete =
+    intake.handsOn !== "" && intake.aiUse !== "" && intake.delivery !== "" && !needsSlot && !checkingDates;
   const missing = [
     intake.handsOn === "" && "how hands-on the training should be",
     intake.aiUse === "" && "how comfortable your team is with AI",
     intake.delivery === "" && "how you would like it delivered",
+    needsSlot && "a date for your in-person training",
   ].filter(Boolean);
 
   function handleSubmit(e: React.FormEvent) {
@@ -121,11 +134,24 @@ export default function GoalsForm() {
                       : "Included"
                   }
                   checked={intake.delivery === option.id}
-                  onChange={() => update({ delivery: option.id })}
+                  onChange={() =>
+                    update({
+                      delivery: option.id,
+                      // A date only belongs with in-person delivery.
+                      ...(option.id === IN_PERSON_DELIVERY_ID ? {} : { slotDay: "", slotPart: "" }),
+                    })
+                  }
                 />
               ))}
             </div>
           </fieldset>
+
+          <SlotPicker
+            availability={availability}
+            day={intake.slotDay}
+            part={intake.slotPart}
+            onChange={(slot) => update({ slotDay: slot.day, slotPart: slot.part })}
+          />
 
           <div className="flex flex-wrap items-center gap-4">
             <Button href="/assess/pains" variant="secondary">
@@ -135,7 +161,11 @@ export default function GoalsForm() {
               See my recommendation
             </Button>
             {!complete && (
-              <p className="text-sm text-stone">Choose {missing.join(", ")} to continue.</p>
+              <p className="text-sm text-stone">
+                {missing.length > 0
+                  ? `Choose ${missing.join(", ")} to continue.`
+                  : "Checking available dates…"}
+              </p>
             )}
           </div>
         </div>

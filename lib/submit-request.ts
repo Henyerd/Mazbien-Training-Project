@@ -4,12 +4,15 @@
 
 import type { Intake } from "@/app/(client)/intake-context";
 import { createClient } from "@/utils/supabase/client";
-import type { Tier } from "./blueprint-data";
+import { IN_PERSON_DELIVERY_ID, type Tier } from "./blueprint-data";
 
 export interface SubmittedRequest {
   id: string;
   /** The package the request was quoted (not set for custom-plan requests). */
   packageId: string | null;
+  /** The training date that was saved, if the client picked one and it was still free. */
+  slotDay: string | null;
+  slotPart: string | null;
 }
 
 /** "reserved" and "call" come from the summary page, "expert" from the /expert page. */
@@ -44,6 +47,10 @@ export function buildPayload(intake: Intake, tier: Tier | null, type: SubmitType
     tried_text: intake.tried.trim(),
     delivery_id: intake.delivery,
     package_id: tier?.id ?? "",
+    // The database re-checks the date and saves the request without it if it can't be kept.
+    ...(intake.delivery === IN_PERSON_DELIVERY_ID && intake.slotDay !== ""
+      ? { slot_day: intake.slotDay, slot_part: intake.slotPart }
+      : {}),
   };
 }
 
@@ -57,5 +64,11 @@ export async function submitRequest(
     payload: buildPayload(intake, tier, type),
   });
   if (error) throw new Error(error.message);
-  return { id: data.id as string, packageId: (data.package_id as string | undefined) ?? null };
+  const slotSaved = data.slot_saved === true;
+  return {
+    id: data.id as string,
+    packageId: (data.package_id as string | undefined) ?? null,
+    slotDay: slotSaved ? (data.slot_day as string) : null,
+    slotPart: slotSaved ? (data.slot_part as string) : null,
+  };
 }

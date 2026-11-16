@@ -22,6 +22,8 @@ export interface Intake {
   success: string; // what success looks like in 3 months
   tried: string; // anything tried that didn't work
   delivery: string; // a DeliveryOption id, or "" until chosen
+  slotDay: string; // the in-person training date picked ("YYYY-MM-DD"), or ""
+  slotPart: string; // "morning" or "afternoon", with slotDay
   tier: string; // the package picked on /recommendation, or "" to use the recommended one
   contactName: string;
   contactEmail: string;
@@ -30,6 +32,8 @@ export interface Intake {
   requestId: string; // id of the request saved when the client reserved or asked for a call
   requestType: string; // "reserved", "call" or "expert", once that request has been sent
   sentPackageId: string; // the package that request was quoted, or "" for a custom plan
+  sentSlotDay: string; // the training date that was actually saved on that request, or "" if none was
+  sentSlotPart: string;
 }
 
 export const EMPTY_INTAKE: Intake = {
@@ -45,6 +49,8 @@ export const EMPTY_INTAKE: Intake = {
   success: "",
   tried: "",
   delivery: "",
+  slotDay: "",
+  slotPart: "",
   tier: "",
   contactName: "",
   contactEmail: "",
@@ -53,6 +59,8 @@ export const EMPTY_INTAKE: Intake = {
   requestId: "",
   requestType: "",
   sentPackageId: "",
+  sentSlotDay: "",
+  sentSlotPart: "",
 };
 
 type Patch = Partial<Intake> | ((prev: Intake) => Partial<Intake>);

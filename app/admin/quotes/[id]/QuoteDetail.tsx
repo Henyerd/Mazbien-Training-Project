@@ -6,7 +6,8 @@ import { useBlueprint } from "@/components/BlueprintProvider";
 import Container from "@/components/Container";
 import Field, { Select, inputClass } from "@/components/FormField";
 import StatusPill from "@/components/StatusPill";
-import { CURRENCY } from "@/lib/blueprint-data";
+import { slotLabel } from "@/lib/availability";
+import { CURRENCY, IN_PERSON_DELIVERY_ID } from "@/lib/blueprint-data";
 import { formatPrice } from "@/lib/blueprint-logic";
 import { useRequestDetail } from "@/lib/admin-requests";
 import {
@@ -218,6 +219,12 @@ export default function QuoteDetail({ id }: { id: string }) {
                   <Row label="Delivery">
                     {request.delivery ? blueprint.deliveryLabel(request.delivery) : "Not chosen"}
                   </Row>
+                  {request.delivery === IN_PERSON_DELIVERY_ID && (
+                    <Row label="Training date">
+                      {slotLabel(request.slotDay, request.slotPart) ||
+                        "None picked. A consultant needs to confirm a date."}
+                    </Row>
+                  )}
                   {recommendedName && <Row label="Recommended">{recommendedName}</Row>}
                 </>
               )}
