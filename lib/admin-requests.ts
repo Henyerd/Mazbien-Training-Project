@@ -46,6 +46,8 @@ function toRequest(row: Row): QuoteRequest {
     delivery: text(row.delivery_id),
     slotDay: text(row.slot_day),
     slotPart: text(row.slot_part),
+    aiTier: text(row.ai_package_id),
+    aiRationale: text(row.ai_rationale),
     recommendedTier: (row.recommended_package_id as string | null) ?? null,
     tier: (row.package_id as string | null) ?? null,
     basePrice: num(row.base_price),

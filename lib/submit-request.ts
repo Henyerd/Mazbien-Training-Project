@@ -2,7 +2,7 @@
 // function. The function re-checks every answer and works out the prices
 // itself, so the browser never decides what a request costs.
 
-import type { Intake } from "@/app/(client)/intake-context";
+import { currentAiProposal, type Intake } from "@/app/(client)/intake-context";
 import { createClient } from "@/utils/supabase/client";
 import { IN_PERSON_DELIVERY_ID, type Tier } from "./blueprint-data";
 
@@ -27,6 +27,11 @@ function contact(intake: Intake) {
   };
 }
 
+function aiFields(intake: Intake) {
+  const ai = currentAiProposal(intake);
+  return ai ? { ai_package_id: ai.tier, ai_rationale: ai.rationale } : {};
+}
+
 export function buildPayload(intake: Intake, tier: Tier | null, type: SubmitType) {
   if (type === "expert") {
     // A custom-plan request has no package or price, whatever the client answered earlier.
@@ -47,6 +52,9 @@ export function buildPayload(intake: Intake, tier: Tier | null, type: SubmitType
     tried_text: intake.tried.trim(),
     delivery_id: intake.delivery,
     package_id: tier?.id ?? "",
+    // The AI's proposal, if there is a current one. The database keeps it only if it matches one the
+    // site stored for this person, and it never affects the price.
+    ...aiFields(intake),
     // The database re-checks the date and saves the request without it if it can't be kept.
     ...(intake.delivery === IN_PERSON_DELIVERY_ID && intake.slotDay !== ""
       ? { slot_day: intake.slotDay, slot_part: intake.slotPart }

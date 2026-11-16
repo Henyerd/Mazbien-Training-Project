@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { aiKey, buildAiInputs } from "@/lib/ai-inputs";
 import type { Tier } from "@/lib/blueprint-data";
 import type { Blueprint } from "@/lib/blueprint-logic";
 
@@ -34,6 +35,9 @@ export interface Intake {
   sentPackageId: string; // the package that request was quoted, or "" for a custom plan
   sentSlotDay: string; // the training date that was actually saved on that request, or "" if none was
   sentSlotPart: string;
+  aiKey: string; // which answers the AI recommendation below was made for ("" = none asked yet)
+  aiTier: string; // the package the AI proposed, or "" if it had nothing usable
+  aiRationale: string; // its short explanation, as the client saw it
 }
 
 export const EMPTY_INTAKE: Intake = {
@@ -61,6 +65,9 @@ export const EMPTY_INTAKE: Intake = {
   sentPackageId: "",
   sentSlotDay: "",
   sentSlotPart: "",
+  aiKey: "",
+  aiTier: "",
+  aiRationale: "",
 };
 
 type Patch = Partial<Intake> | ((prev: Intake) => Partial<Intake>);
@@ -205,10 +212,28 @@ export function hasCompleteIntake(intake: Intake): boolean {
   return meetsStage(intake, "recommendation");
 }
 
-/** The package the client picked, or the recommended one if they haven't picked. Null if none fits. */
+/**
+ * The AI's proposal for the answers as they are now, or null. A proposal made for
+ * different answers (the client went back and changed something) no longer counts.
+ */
+export function currentAiProposal(intake: Intake): { tier: string; rationale: string } | null {
+  if (!intake.aiTier || !intake.aiRationale) return null;
+  return intake.aiKey === aiKey(buildAiInputs(intake))
+    ? { tier: intake.aiTier, rationale: intake.aiRationale }
+    : null;
+}
+
+/**
+ * The package the client picked, or else the recommended one: the AI's when there
+ * is a current one, otherwise the rules-based one. Null if none fits. The price
+ * is always worked out from whichever package this is, never from the AI.
+ */
 export function getSelectedTier(blueprint: Blueprint, intake: Intake): Tier | null {
+  const ai = currentAiProposal(intake);
   return (
-    blueprint.getTier(intake.tier) ?? blueprint.recommend(intake.pains, intake.handsOn).tier
+    blueprint.getTier(intake.tier) ??
+    (ai ? blueprint.getTier(ai.tier) : null) ??
+    blueprint.recommend(intake.pains, intake.handsOn).tier
   );
 }
 

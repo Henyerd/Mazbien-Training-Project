@@ -50,6 +50,9 @@ export interface QuoteRequest {
   /** The in-person training date the client picked ("YYYY-MM-DD") and its part of day, or "" if none. */
   slotDay: string;
   slotPart: string;
+  /** The package the AI proposed and its explanation, as the client saw them. "" if none. */
+  aiTier: string;
+  aiRationale: string;
   // The quote at the moment the request was sent. Later price changes never touch it.
   recommendedTier: TierId | null;
   tier: TierId | null;

@@ -231,6 +231,41 @@ export default function QuoteDetail({ id }: { id: string }) {
             </dl>
           </section>
 
+          {request.aiTier && (
+            <section
+              aria-labelledby="ai-heading"
+              className="rounded-2xl bg-white p-6 shadow-card sm:p-8"
+            >
+              <h2 id="ai-heading" className="text-xl font-bold text-ink">
+                AI recommendation
+              </h2>
+              <p className="mt-3 font-bold text-ink">
+                Proposed: {blueprint.getTier(request.aiTier)?.name ?? request.aiTier}
+              </p>
+              <p className="mt-2 whitespace-pre-wrap text-ink">{request.aiRationale}</p>
+              <dl className="mt-4 space-y-2 border-t border-stone/25 pt-4 text-sm">
+                <div className="flex justify-between gap-4">
+                  <dt className="text-stone">Rules-based recommendation</dt>
+                  <dd className="text-ink">
+                    {request.recommendedTier
+                      ? (blueprint.getTier(request.recommendedTier)?.name ?? request.recommendedTier)
+                      : "None"}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-stone">Package the client chose</dt>
+                  <dd className="text-ink">
+                    {request.tier ? (blueprint.getTier(request.tier)?.name ?? request.tier) : "None"}
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-4 text-sm text-stone">
+                Written by AI from the client&apos;s answers and shown to them. Not checked by a person. The price
+                comes from the package they chose, never from this.
+              </p>
+            </section>
+          )}
+
           <section className="rounded-2xl bg-white p-6 shadow-card sm:p-8">
             <NotesField
               key={request.id}

@@ -78,38 +78,5 @@ export function extractBusy(data: unknown, calendarId: string): BusyInterval[] {
     .map((b) => ({ start: b.start, end: b.end }));
 }
 
-const SECRET_PATTERNS: [RegExp, string][] = [
-  [/Bearer\s+[A-Za-z0-9._~+/=-]+/g, "Bearer [removed]"],
-  [/assertion=[^&\s"']+/g, "assertion=[removed]"],
-  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, "[private key removed]"],
-  [/ya29\.[A-Za-z0-9._-]+/g, "[access token removed]"],
-];
-
-function scrub(text: string): string {
-  return SECRET_PATTERNS.reduce((out, [pattern, replacement]) => out.replace(pattern, replacement), text);
-}
-
-/**
- * A loggable description of an error: what it was, Google's own explanation, and
- * the stack. Deliberately leaves out the request details that error objects from
- * the Google client carry (they include the access token), and scrubs anything
- * that looks like a token or key from the text that is kept.
- */
-export function describeError(error: unknown): Record<string, unknown> {
-  if (!(error instanceof Error)) return { error: scrub(String(error)) };
-  const e = error as Error & { code?: unknown; status?: unknown; response?: { status?: number; data?: unknown } };
-  let google: unknown;
-  try {
-    google = e.response?.data === undefined ? undefined : scrub(JSON.stringify(e.response.data));
-  } catch {
-    google = "[unreadable]";
-  }
-  return {
-    name: e.name,
-    message: scrub(e.message),
-    code: e.code,
-    status: e.status ?? e.response?.status,
-    googleResponse: google,
-    stack: e.stack ? scrub(e.stack) : undefined,
-  };
-}
+// Kept here so existing imports keep working: the describer is shared with the AI feature.
+export { describeError } from "./safe-error";
