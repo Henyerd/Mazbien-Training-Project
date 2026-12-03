@@ -77,6 +77,14 @@ export default function LoginForm({ next }: { next: string }) {
             className={inputClass}
           />
         </Field>
+        <p className="-mt-3 text-sm">
+          <Link
+            href="/forgot-password"
+            className="text-navy underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+          >
+            Forgot your password?
+          </Link>
+        </p>
         {error && (
           <p role="alert" className="text-sm text-ink">
             {error}
