@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import Button from "@/components/Button";
@@ -29,8 +29,33 @@ function updateMessage(code: string | undefined): string {
  * this browser (the Supabase client reads the code in the address when the page
  * loads), then they choose a new password here.
  */
-export default function ResetPasswordForm() {
+export default function ResetPasswordForm({
+  tokenHash,
+  errorCode,
+}: {
+  /** The one-time token from the email link, if the link carried one. */
+  tokenHash: string | null;
+  /** Supabase's reason when a link fails (for example "otp_expired"). */
+  errorCode: string | null;
+}) {
   const { user, loading, isAdmin } = useAuth();
+  const willVerify = tokenHash !== null && errorCode === null;
+  // "checking" while the token in the link is being turned into a sign-in.
+  const [linkState, setLinkState] = useState<"checking" | "done">(willVerify ? "checking" : "done");
+  const [linkError, setLinkError] = useState<string | null>(errorCode);
+
+  // Exchanging the token here works in any browser, not only the one where the reset was requested.
+  useEffect(() => {
+    if (!willVerify || !tokenHash) return;
+    createClient()
+      .auth.verifyOtp({ token_hash: tokenHash, type: "recovery" })
+      .then(({ error }) => {
+        if (error) setLinkError(error.code ?? "invalid");
+        // Remove the used token from the address so a refresh doesn't try it again.
+        window.history.replaceState(null, "", "/reset-password");
+        setLinkState("done");
+      });
+  }, [willVerify, tokenHash]);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<{ password?: string; confirm?: string }>({});
@@ -58,7 +83,7 @@ export default function ResetPasswordForm() {
     setDone(true);
   }
 
-  if (loading) {
+  if (loading || linkState === "checking") {
     return (
       <Container className="py-10 sm:py-14">
         <p className="text-lg text-ink" role="status">
@@ -89,11 +114,12 @@ export default function ResetPasswordForm() {
     return (
       <Container className="py-10 sm:py-14">
         <div className="max-w-xl rounded-2xl bg-white p-6 shadow-card sm:p-8">
-          <h1 className="text-3xl font-bold text-ink sm:text-4xl">This link has expired</h1>
+          <h1 className="text-3xl font-bold text-ink sm:text-4xl">This link doesn&apos;t work anymore</h1>
           <p className="mt-4 text-lg text-ink">
-            Reset links work once, for one hour, in the browser where you asked for them. Ask for a
-            new one and open it on this device.
+            Reset links work once, and only for a limited time. If you asked for more than one, only
+            the newest works. Ask for a new link and use it right away.
           </p>
+          {linkError && <p className="mt-3 text-sm text-stone">Reason: {linkError}</p>}
           <p className="mt-6">
             <Link href="/forgot-password" className={linkClass}>
               Send a new link
