@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBlueprint } from "@/components/BlueprintProvider";
 import Button from "@/components/Button";
+import ConsentCheckbox from "@/components/ConsentCheckbox";
 import ContactFields from "@/components/ContactFields";
 import Container from "@/components/Container";
 import Field, { inputClass } from "@/components/FormField";
@@ -29,6 +30,7 @@ export default function SummaryView() {
   const sent = useRef(false);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [consent, setConsent] = useState(false);
 
   // Goals no package covers leave nothing to summarise: go back to the explanation.
   useEffect(() => {
@@ -39,7 +41,8 @@ export default function SummaryView() {
 
   const headcount = parseHeadcount(intake.headcount) ?? 1;
   const errors = contactErrors(intake.contactName, intake.contactEmail);
-  const canSend = !errors.name && !errors.email;
+  const detailsOk = !errors.name && !errors.email;
+  const canSend = detailsOk && consent;
 
   async function send(type: "reserved" | "call") {
     if (!canSend || !tier || sent.current) return;
@@ -146,6 +149,8 @@ export default function SummaryView() {
             />
           </Field>
 
+          <ConsentCheckbox checked={consent} onChange={setConsent} />
+
           <div className="flex flex-col gap-3 pt-2">
             <Button disabled={!canSend || sending} onClick={() => send("reserved")}>
               {sending ? "Sending…" : "Reserve this package"}
@@ -158,8 +163,11 @@ export default function SummaryView() {
                 We couldn&apos;t send your request. Please check your details and try again.
               </p>
             )}
-            {!canSend && (
+            {!detailsOk && (
               <p className="text-sm text-stone">Add your name and a valid work email to continue.</p>
+            )}
+            {detailsOk && !consent && (
+              <p className="text-sm text-stone">Tick the box above to continue.</p>
             )}
             <p className="text-sm text-stone">
               No payment now. A Mazbien consultant will confirm your final price.

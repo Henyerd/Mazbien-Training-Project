@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/Button";
+import ConsentCheckbox from "@/components/ConsentCheckbox";
 import ContactFields from "@/components/ContactFields";
 import Container from "@/components/Container";
 import Field, { inputClass } from "@/components/FormField";
@@ -14,7 +15,8 @@ export default function ExpertForm() {
   const { intake, update } = useIntake();
   const router = useRouter();
   const errors = contactErrors(intake.contactName, intake.contactEmail);
-  const canSend = !errors.name && !errors.email;
+  const [consent, setConsent] = useState(false);
+  const canSend = !errors.name && !errors.email && consent;
   const sent = useRef(false);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -74,6 +76,7 @@ export default function ExpertForm() {
             className={inputClass}
           />
         </Field>
+        <ConsentCheckbox checked={consent} onChange={setConsent} />
 
         <div className="flex flex-wrap items-center gap-4 pt-2">
           <Button type="submit" disabled={!canSend || messageMissing || sending}>
@@ -81,7 +84,7 @@ export default function ExpertForm() {
           </Button>
           {(!canSend || messageMissing) && (
             <p className="text-sm text-stone">
-              Add your name, a valid work email and a short message to continue.
+              Add your name, a valid work email and a short message, and tick the box, to continue.
             </p>
           )}
           {failed && (

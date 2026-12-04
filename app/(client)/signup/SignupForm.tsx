@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import Button from "@/components/Button";
+import ConsentCheckbox from "@/components/ConsentCheckbox";
 import Container from "@/components/Container";
 import Field, { inputClass } from "@/components/FormField";
 import { createClient } from "@/utils/supabase/client";
@@ -39,6 +40,7 @@ export default function SignupForm({ next, initialEmail }: { next: string; initi
   const [errors, setErrors] = useState<{ email?: string; password?: string; confirm?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [consent, setConsent] = useState(false);
   const [checkEmail, setCheckEmail] = useState<string | null>(null);
 
   // Signed in already (including right after sign-up when no email confirmation is needed).
@@ -58,8 +60,8 @@ export default function SignupForm({ next, initialEmail }: { next: string; initi
     }
     if (confirm !== password) found.confirm = "The two passwords don't match.";
     setErrors(found);
-    setFormError(null);
-    if (Object.keys(found).length > 0) return;
+    setFormError(consent ? null : "Tick the box to agree before creating your account.");
+    if (Object.keys(found).length > 0 || !consent) return;
 
     setBusy(true);
     const { data, error } = await createClient().auth.signUp({
@@ -156,6 +158,11 @@ export default function SignupForm({ next, initialEmail }: { next: string; initi
             className={inputClass}
           />
         </Field>
+        <ConsentCheckbox
+          checked={consent}
+          onChange={setConsent}
+          text="I agree to Mazbien storing my email so I can sign in and follow my requests."
+        />
         {formError && (
           <p role="alert" className="text-sm text-ink">
             {formError}
