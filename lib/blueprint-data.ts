@@ -1,7 +1,7 @@
 // Settings and wording that stay in code, plus the shapes of the data that
 // lives in the database. Packages, pains, add-ons and delivery options are read
 // from Supabase, and every price comes from its pricing_rules table: see
-// lib/catalog.ts. Prices are sample placeholders in CAD.
+// lib/catalog.ts. Prices are in CAD.
 
 export const CURRENCY = "CAD";
 
@@ -26,6 +26,8 @@ export interface Tier {
   deliveryFee: number;
   /** Inclusions added at this tier. Tiers are cumulative. */
   inclusions: string[];
+  /** A sentence about each inclusion, in the same order. Empty when none are set. */
+  inclusionDetails: string[];
 }
 
 export type PainKind = "package" | "expert" | "other";
@@ -108,5 +110,5 @@ export const AI_USE_OPTIONS = [
 export const COPY = {
   addOnsNote: "Your consultant may tailor this with add-ons for your industry.",
   dataSafetyNote: "A Mazbien expert can walk you through keeping your data safe.",
-  samplePricesNote: "Prices are sample placeholders. All prices are in CAD.",
+  samplePricesNote: "Starting prices in CAD. A consultant confirms your final quote.",
 };

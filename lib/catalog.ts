@@ -14,6 +14,7 @@ interface PackageRow {
   tagline: string;
   length_days: number;
   inclusions: string[];
+  inclusion_details: string[] | null;
 }
 interface PricingRuleRow {
   tier: string;
@@ -95,6 +96,7 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
         perSeatAbove: Number(rule.per_seat_above),
         deliveryFee: Number(rule.delivery_fee),
         inclusions: p.inclusions,
+        inclusionDetails: p.inclusion_details ?? [],
       };
     });
   if (tiers.length === 0) fail("packages", "there are no active packages with a pricing rule");

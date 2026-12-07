@@ -63,18 +63,23 @@ export default function TierCard({
         <span className="text-sm text-stone">{CURRENCY}</span>
       </p>
       <p className="mt-1 text-sm text-stone">
-        {tier.lengthDays} days · covers 1 to {tier.includedSeats} people, then{" "}
-        {formatPrice(tier.perSeatAbove)} each
+        {tier.lengthDays === 1 ? "1 day" : `${tier.lengthDays} days`} · covers up to{" "}
+        {tier.includedSeats} people, then {formatPrice(tier.perSeatAbove)} each
       </p>
 
       <p className="mt-6 font-bold text-ink">
         {below ? `Everything in ${below.name}, plus:` : "Includes:"}
       </p>
-      <ul className="mt-3 space-y-2">
-        {tier.inclusions.map((item) => (
+      <ul className="mt-3 space-y-3">
+        {tier.inclusions.map((item, i) => (
           <li key={item} className="flex gap-2 text-ink">
-            <CheckIcon className="mt-0.5 text-navy" />
-            <span>{item}</span>
+            <CheckIcon className="mt-1 text-navy" />
+            <span>
+              {item}
+              {tier.inclusionDetails[i] && (
+                <span className="mt-1 block text-sm text-stone">{tier.inclusionDetails[i]}</span>
+              )}
+            </span>
           </li>
         ))}
       </ul>
