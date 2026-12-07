@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Button from "@/components/Button";
 import Container from "@/components/Container";
+import HeroShowcase from "@/components/HeroShowcase";
+import { CURRENCY } from "@/lib/blueprint-data";
+import { formatPrice } from "@/lib/blueprint-logic";
+import { getCatalog } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: { absolute: "Mazbien Blueprint | Your team's AI training plan" },
@@ -48,6 +52,8 @@ export default async function HomePage({
     redirect(`/reset-password?token_hash=${encodeURIComponent(tokenHash)}&type=recovery`);
   }
 
+  const { tiers } = await getCatalog();
+
   return (
     <div className="relative isolate overflow-hidden">
       {/* Decoration only: sits behind the hero and never takes clicks or screen reader attention. */}
@@ -60,21 +66,28 @@ export default async function HomePage({
         <div className="absolute top-0 -right-24 h-56 w-56 rounded-full bg-coral/25 blur-3xl sm:top-2 sm:-right-16 sm:h-[26rem] sm:w-[26rem]" />
       </div>
       <Container className="py-12 sm:py-20">
-        <section className="max-w-3xl">
-          <h1 className="text-4xl font-bold leading-tight text-ink sm:text-6xl">
-            Your team&apos;s AI training plan, priced in minutes.
-          </h1>
-          <p className="mt-6 text-lg text-ink sm:text-xl">
-            Answer a few questions, get a recommended package, and see a starting price. No sales
-            call needed.
-          </p>
-          <div className="mt-10 flex flex-wrap items-center gap-4">
-            <Button href="/assess/team">Start</Button>
-            <Button href="/packages" variant="secondary">
-              Browse packages
-            </Button>
-          </div>
-        </section>
+        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-14">
+          <section>
+            <h1 className="text-4xl font-bold leading-tight text-ink sm:text-6xl">
+              Your team&apos;s AI training plan, priced in minutes.
+            </h1>
+            <p className="mt-6 text-lg text-ink sm:text-xl">
+              Answer a few questions about where your team loses time. Get the package that fixes
+              those problems, and a starting price, before you talk to anyone.
+            </p>
+            <div className="mt-10 flex flex-wrap items-center gap-4">
+              <Button href="/assess/team">Start</Button>
+              <Button href="/packages" variant="secondary">
+                Browse packages
+              </Button>
+            </div>
+            <p className="mt-6 text-sm text-stone">
+              Takes about three minutes. No account needed, and no sales call to get a price.
+            </p>
+          </section>
+
+          <HeroShowcase />
+        </div>
 
         <section className="mt-20 sm:mt-28" aria-labelledby="how-it-works">
           <h2 id="how-it-works" className="text-2xl font-bold text-ink">
@@ -94,6 +107,34 @@ export default async function HomePage({
               </li>
             ))}
           </ol>
+        </section>
+
+        <section className="mt-20 sm:mt-28" aria-labelledby="packages-heading">
+          <h2 id="packages-heading" className="text-2xl font-bold text-ink">
+            Three packages
+          </h2>
+          <p className="mt-2 text-stone">Each one includes everything in the package below it.</p>
+          <ul className="mt-6 grid gap-4 sm:grid-cols-3">
+            {tiers.map((tier) => (
+              <li key={tier.id} className="rounded-2xl bg-white p-6 shadow-card">
+                <h3 className="text-lg font-bold text-ink">{tier.name}</h3>
+                <p className="mt-1 text-sm text-stone">{tier.tagline}</p>
+                <p className="mt-4 flex items-baseline gap-2">
+                  <span className="text-2xl font-bold text-navy">{formatPrice(tier.basePrice)}</span>
+                  <span className="text-xs text-stone">{CURRENCY}</span>
+                </p>
+                <p className="mt-1 text-sm text-stone">
+                  {tier.lengthDays === 1 ? "1 day" : `${tier.lengthDays} days`} · up to{" "}
+                  {tier.includedSeats} people
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8">
+            <Button href="/packages" variant="secondary">
+              See what is in each package
+            </Button>
+          </div>
         </section>
       </Container>
     </div>

@@ -21,3 +21,26 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
+
+/* Used by the home page panel when it changes example. Anyone who has asked
+   their device to reduce motion gets the new example with no movement. */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
