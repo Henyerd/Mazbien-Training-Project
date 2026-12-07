@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import Button from "@/components/Button";
 import Container from "@/components/Container";
 
@@ -33,7 +34,20 @@ const fadeEdges: React.CSSProperties = {
     "linear-gradient(to bottom, transparent 0, black 3.5rem, black 55%, transparent 100%)",
 };
 
-export default function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ token_hash?: string | string[]; type?: string | string[] }>;
+}) {
+  // A password reset link can land here rather than on /reset-password: the
+  // address in the email comes from Supabase, which falls back to the site's
+  // home address. Send it on with its one-time code so the link still works.
+  const { token_hash, type } = await searchParams;
+  const tokenHash = typeof token_hash === "string" ? token_hash : "";
+  if (tokenHash !== "" && type === "recovery") {
+    redirect(`/reset-password?token_hash=${encodeURIComponent(tokenHash)}&type=recovery`);
+  }
+
   return (
     <div className="relative isolate overflow-hidden">
       {/* Decoration only: sits behind the hero and never takes clicks or screen reader attention. */}
