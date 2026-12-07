@@ -63,13 +63,19 @@ export default async function HomePage({
         style={fadeEdges}
       >
         <div className="absolute inset-0" style={blueprintGrid} />
-        <div className="absolute top-0 -right-24 h-56 w-56 rounded-full bg-coral/25 blur-3xl sm:top-2 sm:-right-16 sm:h-[26rem] sm:w-[26rem]" />
+        <div className="absolute top-0 -right-24 h-56 w-56 rounded-full bg-coral/30 blur-3xl sm:top-2 sm:-right-16 sm:h-[26rem] sm:w-[26rem]" />
+        <div className="absolute top-32 -left-20 h-48 w-48 rounded-full bg-navy/15 blur-3xl sm:h-72 sm:w-72" />
       </div>
       <Container className="py-12 sm:py-20">
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-14">
           <section>
-            <h1 className="text-4xl font-bold leading-tight text-ink sm:text-6xl">
-              Your team&apos;s AI training plan, priced in minutes.
+            <p className="inline-flex items-center gap-2 rounded-full bg-coral/12 px-4 py-1.5 text-sm font-bold text-coral">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-coral" />
+              AI training for Calgary teams
+            </p>
+            <h1 className="mt-5 text-4xl font-bold leading-tight text-ink sm:text-6xl">
+              Your team&apos;s AI training plan,{" "}
+              <span className="text-coral">priced in minutes.</span>
             </h1>
             <p className="mt-6 text-lg text-ink sm:text-xl">
               Answer a few questions about where your team loses time. Get the package that fixes
@@ -98,7 +104,9 @@ export default async function HomePage({
               <li key={step.title} className="rounded-2xl bg-white p-6 shadow-card">
                 <span
                   aria-hidden="true"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-navy font-bold text-white"
+                  className={`flex h-10 w-10 items-center justify-center rounded-full font-bold text-white ${
+                    ["bg-navy", "bg-coral", "bg-moss"][i] ?? "bg-navy"
+                  }`}
                 >
                   {i + 1}
                 </span>
@@ -115,8 +123,15 @@ export default async function HomePage({
           </h2>
           <p className="mt-2 text-stone">Each one includes everything in the package below it.</p>
           <ul className="mt-6 grid gap-4 sm:grid-cols-3">
-            {tiers.map((tier) => (
-              <li key={tier.id} className="rounded-2xl bg-white p-6 shadow-card">
+            {tiers.map((tier, i) => (
+              <li key={tier.id} className="overflow-hidden rounded-2xl bg-white shadow-card">
+                <div
+                  aria-hidden="true"
+                  className={`h-1.5 w-full ${
+                    ["bg-navy", "bg-gradient-to-r from-navy to-coral", "bg-coral"][i] ?? "bg-navy"
+                  }`}
+                />
+                <div className="p-6">
                 <h3 className="text-lg font-bold text-ink">{tier.name}</h3>
                 <p className="mt-1 text-sm text-stone">{tier.tagline}</p>
                 <p className="mt-4 flex items-baseline gap-2">
@@ -127,6 +142,7 @@ export default async function HomePage({
                   {tier.lengthDays === 1 ? "1 day" : `${tier.lengthDays} days`} · up to{" "}
                   {tier.includedSeats} people
                 </p>
+                </div>
               </li>
             ))}
           </ul>

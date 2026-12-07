@@ -347,7 +347,11 @@ export default function QuoteDetail({ id }: { id: string }) {
                     <div className="flex justify-between gap-4">
                       <dt className="text-ink">Delivery: {quote.deliveryLabel}</dt>
                       <dd className="font-bold text-ink">
-                        {quote.delivery === 0 ? "Included" : `+${formatPrice(quote.delivery)}`}
+                        {quote.deliveryQuotedSeparately
+                          ? "Quoted by you"
+                          : quote.delivery === 0
+                            ? "Included"
+                            : `+${formatPrice(quote.delivery)}`}
                       </dd>
                     </div>
                     {quote.addOns.map((addOn) => (

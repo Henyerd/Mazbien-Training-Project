@@ -41,13 +41,19 @@ export default function TierCard({
   const { catalog } = useBlueprint();
   const index = catalog.tiers.findIndex((t) => t.id === tier.id);
   const below = index > 0 ? catalog.tiers[index - 1] : null;
+  // The ladder reads navy at the bottom through to coral at the top.
+  const accent = ["bg-navy", "bg-gradient-to-r from-navy to-coral", "bg-coral"][index] ?? "bg-navy";
+  // The middle package suits most teams, so it is the one to point at.
+  const popular = index === 1 && !recommended;
 
   return (
     <article
-      className={`flex flex-col rounded-2xl border-2 bg-white p-6 shadow-card sm:p-8 ${
+      className={`flex flex-col overflow-hidden rounded-2xl border-2 bg-white shadow-card ${
         recommended ? "border-navy" : "border-transparent"
       }`}
     >
+      <div aria-hidden="true" className={`h-1.5 w-full ${accent}`} />
+      <div className="flex flex-1 flex-col p-6 sm:p-8">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-2xl font-bold text-ink">{tier.name}</h2>
         {recommended && (
@@ -55,11 +61,16 @@ export default function TierCard({
             Recommended
           </span>
         )}
+        {popular && (
+          <span className="rounded-full bg-coral/15 px-3 py-1 text-xs font-bold text-coral">
+            Most popular
+          </span>
+        )}
       </div>
       <p className="mt-1 text-stone">{tier.tagline}</p>
 
       <p className="mt-6 flex items-baseline gap-2">
-        <span className="text-4xl font-bold text-ink">{formatPrice(tier.basePrice)}</span>
+        <span className="text-4xl font-bold text-navy">{formatPrice(tier.basePrice)}</span>
         <span className="text-sm text-stone">{CURRENCY}</span>
       </p>
       <p className="mt-1 text-sm text-stone">
@@ -73,7 +84,7 @@ export default function TierCard({
       <ul className="mt-3 space-y-3">
         {tier.inclusions.map((item, i) => (
           <li key={item} className="flex gap-2 text-ink">
-            <CheckIcon className="mt-1 text-navy" />
+            <CheckIcon className="mt-1 text-coral" />
             <span>
               {item}
               {tier.inclusionDetails[i] && (
@@ -98,6 +109,7 @@ export default function TierCard({
           </Button>
         </div>
       )}
+      </div>
     </article>
   );
 }

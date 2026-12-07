@@ -2,7 +2,7 @@
 // show it. Requests live in the database (see lib/submit-request.ts to send
 // one and lib/admin-requests.ts to read and update them).
 
-import { BLOCKERS, HANDS_ON_OPTIONS, type TierId } from "./blueprint-data";
+import { BLOCKERS, HANDS_ON_OPTIONS, IN_PERSON_DELIVERY_ID, type TierId } from "./blueprint-data";
 import type { Blueprint } from "./blueprint-logic";
 
 export const STATUSES = ["new", "contacted", "confirmed", "lost"] as const;
@@ -74,6 +74,8 @@ export interface Quote {
   seatFee: number;
   deliveryLabel: string;
   delivery: number;
+  /** In-person travel is priced by a consultant once they know where the client is. */
+  deliveryQuotedSeparately: boolean;
   addOns: { id: string; label: string; price: number }[];
   total: number;
 }
@@ -102,6 +104,7 @@ export function getQuote(blueprint: Blueprint, request: QuoteRequest): Quote | n
     seatFee: request.seatFee,
     deliveryLabel: request.delivery ? blueprint.deliveryLabel(request.delivery) : "Not chosen",
     delivery: request.deliveryFee,
+    deliveryQuotedSeparately: request.delivery === IN_PERSON_DELIVERY_ID,
     addOns,
     total:
       request.basePrice +

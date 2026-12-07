@@ -6,6 +6,8 @@
   --color-ink: #1a1a1a;
   --color-stone: #6b6b6b;
   --color-paper: #eeede8;
+  --color-moss: #2e7d5b;   /* confirmed, success */
+  --color-amber: #b5751f;  /* in progress, needs attention */
 
   --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
 

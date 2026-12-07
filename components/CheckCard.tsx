@@ -13,7 +13,7 @@ export default function CheckCard({
     <label
       className={`flex items-start gap-3 rounded-2xl border-2 bg-white p-5 shadow-card transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-navy ${
         disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
-      } ${checked ? "border-navy" : disabled ? "border-transparent" : "border-transparent hover:border-navy/30"}`}
+      } ${checked ? "border-coral bg-coral/5" : disabled ? "border-transparent" : "border-transparent hover:border-coral/40"}`}
     >
       <input
         type="checkbox"
@@ -25,7 +25,7 @@ export default function CheckCard({
       <span
         aria-hidden="true"
         className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 ${
-          checked ? "border-navy bg-navy" : "border-stone/50 bg-white"
+          checked ? "border-coral bg-coral" : "border-stone/50 bg-white"
         }`}
       >
         {checked && (

@@ -235,7 +235,14 @@ export default function RequestDetail({ id }: { id: string }) {
               <dl className="mt-4 space-y-2 border-t border-stone/25 pt-4 text-sm">
                 <Money label="Package" amount={quote.base} />
                 {quote.seatFee > 0 && <Money label="Extra people" amount={quote.seatFee} />}
-                <Money label={quote.deliveryLabel} amount={quote.delivery} />
+                {quote.deliveryQuotedSeparately ? (
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-stone">{quote.deliveryLabel}</dt>
+                    <dd className="text-ink">Quoted by a consultant</dd>
+                  </div>
+                ) : (
+                  <Money label={quote.deliveryLabel} amount={quote.delivery} />
+                )}
                 {quote.addOns.map((addOn) => (
                   <Money key={addOn.id} label={addOn.label} amount={addOn.price} />
                 ))}
