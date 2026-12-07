@@ -50,7 +50,7 @@ export default function SlotPicker({
     <fieldset aria-describedby="slot-note">
       <legend className="text-xl font-bold text-ink">Pick a date for your training</legend>
       <p id="slot-note" className="mt-2 text-stone">
-        At Mazbien headquarters. Each block is half a day, in Mountain Time (MT).
+        A consultant comes to you. Each block is half a day, in Mountain Time (MT).
       </p>
 
       <div aria-live="polite">

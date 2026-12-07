@@ -10,7 +10,6 @@ import RadioCard from "@/components/RadioCard";
 import SlotPicker from "@/components/SlotPicker";
 import StepProgress from "@/components/StepProgress";
 import { AI_USE_OPTIONS, HANDS_ON_OPTIONS, IN_PERSON_DELIVERY_ID } from "@/lib/blueprint-data";
-import { formatPrice } from "@/lib/blueprint-logic";
 import { useAvailability } from "@/lib/use-availability";
 import { parseHeadcount, useIntake, useIntakeGuard } from "../../intake-context";
 import MatchPanel from "../MatchPanel";
@@ -129,9 +128,8 @@ export default function GoalsForm() {
                   value={option.id}
                   label={option.label}
                   detail={
-                    option.id === IN_PERSON_DELIVERY_ID
-                      ? `+${formatPrice((recommendation.tier ?? catalog.tiers[0]).deliveryFee)}`
-                      : "Included"
+                    // Travel depends on where the client is, so a consultant prices it.
+                    option.id === IN_PERSON_DELIVERY_ID ? "Travel quoted by a consultant" : "Included"
                   }
                   checked={intake.delivery === option.id}
                   onChange={() =>
