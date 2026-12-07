@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { useBlueprint } from "@/components/BlueprintProvider";
@@ -111,8 +112,13 @@ export default function MyRequests() {
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id} className="border-t border-stone/20">
-                  <td className={`${td} font-bold text-ink`}>
-                    {row.company_name || row.contact_name || "Unnamed request"}
+                  <td className={`${td} font-bold`}>
+                    <Link
+                      href={`/my-requests/${row.id}`}
+                      className="text-navy underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy"
+                    >
+                      {row.company_name || row.contact_name || "Unnamed request"}
+                    </Link>
                   </td>
                   <td className={td}>
                     {row.package_id ? (getTier(row.package_id)?.name ?? row.package_id) : "Custom plan"}
