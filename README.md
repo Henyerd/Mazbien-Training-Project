@@ -149,6 +149,40 @@ Supabase's built-in email only sends a few messages an hour and is not meant for
 - A tick box is required before contact details are stored: on the summary page, the expert form and signup. The buttons stay disabled until it is ticked.
 - Only what the quote needs is collected. No payment details, no home addresses, nothing about individual employees. The AI never receives names, emails, company names or prices.
 
+## Where the code lives
+
+```
+app/(client)/        Everything a client sees: home, packages, the three intake
+                     steps, recommendation, summary, confirmation, sign-in,
+                     password reset, My requests, privacy
+app/admin/           The consultant side: request list and one request in full
+app/api/             All 14 endpoints (see the table above)
+components/          Shared UI: buttons, cards, the home page panel, the price
+                     breakdown, the date picker, status pills
+lib/                 The logic (below)
+supabase/migrations/ The database, in order. Run them once each, in sequence
+```
+
+The pieces worth knowing in `lib/`:
+
+| File | What it holds |
+|---|---|
+| `blueprint-data.ts` | The shapes everything else uses: `Tier`, `Pain`, `AddOn`, plus fixed copy and the in-person delivery id |
+| `catalog.ts` | Reads the catalog out of the database and caches it for a request |
+| `blueprint-logic.ts` | **The recommendation and the price the visitor sees.** Which package covers which problems, extra-seat maths, totals |
+| `requests.ts` | One saved request and its quote, shared by the client and consultant views |
+| `request-row.ts` | Turns a database row into that shape. Used by the API routes |
+| `api.ts` | **Shared by every endpoint:** `requireUser()`, `requireAdmin()`, JSON replies, error handling that never leaks a key |
+| `submit-request.ts` | Sends a client's answers to `POST /api/requests` |
+| `admin-requests.ts` | The consultant screens' data: lists, counts, status changes, add-ons, notes |
+| `ai-prompt.ts`, `ai-inputs.ts` | What Claude is asked, and what it is allowed to see |
+| `ai-validate.ts`, `ai-handler.ts` | **The guardrails.** Rejects a proposal below what the problems need, or any answer mentioning money or an invented number |
+| `anthropic-call.ts` | The call itself, with the timeout and the daily limit |
+| `google-freebusy.ts`, `availability.ts` | Free half-day blocks from Mazbien's calendar, and the blocks already held |
+| `safe-error.ts` | Scrubs keys and tokens out of anything logged |
+
+**The two places the price rule lives.** `lib/blueprint-logic.ts` works out what the visitor sees. The database function `submit_request()` works it out again when the request is saved, and the saved copy is the one that counts. Change both together, and change the database one first.
+
 ## Known limits
 
 - **Consultants add calendar events by hand.** The service account can only read free/busy, so a chosen block is saved on the request and shown to the consultant, not written to Google Calendar.
