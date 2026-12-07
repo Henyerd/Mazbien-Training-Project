@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { useBlueprint } from "@/components/BlueprintProvider";
 import Button from "@/components/Button";
@@ -9,12 +9,8 @@ import StatusPill from "@/components/StatusPill";
 import { CURRENCY } from "@/lib/blueprint-data";
 import { formatPrice } from "@/lib/blueprint-logic";
 import { formatDate, type RequestStatus } from "@/lib/requests";
-import { createClient } from "@/utils/supabase/client";
 
-// Only what the page shows. Consultant notes and applied add-ons are never fetched.
-const COLUMNS =
-  "id, request_type, created_at, status, company_name, contact_name, package_id, starting_total";
-
+// Only what the page shows. Consultant notes and applied add-ons are never sent (see /api/my-requests).
 interface Row {
   id: string;
   request_type: string;
@@ -26,50 +22,38 @@ interface Row {
   starting_total: number | string | null;
 }
 
-/** Makes an email safe to use as an exact (case-insensitive) match in a LIKE filter. */
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&");
-
 const th = "px-4 py-3 text-left text-sm font-bold text-stone";
 const td = "px-4 py-4 align-top";
 
 export default function MyRequests() {
   const { user, loading } = useAuth();
   const { getTier } = useBlueprint();
-  const supabase = useMemo(() => createClient(), []);
   const [result, setResult] = useState<{ userId: string; rows: Row[] | null } | null>(null);
 
   const userId = user?.id ?? null;
-  const email = user?.email ?? null;
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
 
-    // Admins can read every request, so ask for this person's own explicitly:
-    // the ones saved under their account, and ones sent earlier with their email.
-    Promise.all([
-      supabase.from("requests").select(COLUMNS).eq("user_id", userId),
-      email
-        ? supabase.from("requests").select(COLUMNS).ilike("contact_email", escapeLike(email))
-        : Promise.resolve({ data: [] as Row[], error: null }),
-    ]).then(([byAccount, byEmail]) => {
-      if (cancelled) return;
-      if (byAccount.error || byEmail.error) {
-        console.error(byAccount.error ?? byEmail.error);
-        setResult({ userId, rows: null });
-        return;
-      }
-      const merged = new Map<string, Row>();
-      for (const row of [...(byAccount.data ?? []), ...(byEmail.data ?? [])] as Row[]) {
-        merged.set(row.id, row);
-      }
-      const rows = [...merged.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
-      setResult({ userId, rows });
-    });
+    fetch("/api/my-requests", { cache: "no-store" })
+      .then((res) => {
+        if (!res.ok) throw new Error(`/api/my-requests failed: ${res.status}`);
+        return res.json() as Promise<{ requests: Row[] }>;
+      })
+      .then(
+        (data) => {
+          if (!cancelled) setResult({ userId, rows: data.requests });
+        },
+        (error) => {
+          console.error(error);
+          if (!cancelled) setResult({ userId, rows: null });
+        },
+      );
 
     return () => {
       cancelled = true;
     };
-  }, [supabase, userId, email]);
+  }, [userId]);
 
   if (!loading && !user) {
     return (

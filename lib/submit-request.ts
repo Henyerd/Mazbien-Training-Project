@@ -1,9 +1,8 @@
-// Sends a client's request to the database through the submit_request()
-// function. The function re-checks every answer and works out the prices
-// itself, so the browser never decides what a request costs.
+// Sends a client's request to POST /api/requests, which passes it to the
+// database's submit_request() function. That function re-checks every answer
+// and works out the prices itself, so the browser never decides what a request costs.
 
 import { currentAiProposal, type Intake } from "@/app/(client)/intake-context";
-import { createClient } from "@/utils/supabase/client";
 import { IN_PERSON_DELIVERY_ID, type Tier } from "./blueprint-data";
 
 export interface SubmittedRequest {
@@ -67,11 +66,13 @@ export async function submitRequest(
   tier: Tier | null,
   type: SubmitType,
 ): Promise<SubmittedRequest> {
-  const supabase = createClient();
-  const { data, error } = await supabase.rpc("submit_request", {
-    payload: buildPayload(intake, tier, type),
+  const res = await fetch("/api/requests", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(buildPayload(intake, tier, type)),
   });
-  if (error) throw new Error(error.message);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : `Request failed: ${res.status}`);
   const slotSaved = data.slot_saved === true;
   return {
     id: data.id as string,
