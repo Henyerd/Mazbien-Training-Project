@@ -29,6 +29,24 @@ That costs Mazbien the enquiries that never convert, and it costs the client the
 
 An account is optional. It lets a client follow their own requests and open any one of them in full.
 
+## 3a. The MVP boundary
+
+**What it does today.** Collects a team's answers, matches them to a package by fixed rules, explains the fit, shows a starting price, takes a reservation or a request for a call, and gives a consultant a dashboard to work the request through to confirmed or lost. Clients can optionally hold an account and follow their own requests.
+
+**What it deliberately does not do yet.** It takes no payment. It does not let a client change or cancel a request from the site. It does not write confirmed bookings into Google Calendar. It does not let Mazbien edit packages or prices from the admin side; those are SQL changes. And it does not let the AI decide a price or a package on its own. Each of those is a deliberate choice, with the reasoning in section 11.
+
+## 3b. User roles and test accounts
+
+| Role | Test account | What this role can do |
+|---|---|---|
+| **Visitor** (no account) | none needed | Browse packages, complete the intake, get a recommendation and a starting price, reserve a package or request a call |
+| **Client** (with an account) | `client@blueprint-demo.com` | Everything a visitor can do, plus a list of their own requests and the full detail of any one of them. Never sees another client's request, and never sees consultant notes |
+| **Consultant** (admin) | `admin@blueprint-demo.com` | Every request, filtered and paged by status; change a status; apply and remove add-ons; write private notes; see the most common problems clients pick |
+
+Passwords are on the cover page. Both accounts were checked on the live domain on 7 December 2026.
+
+An account is never required to get a price. That was deliberate: the whole point of the product is removing the gate between wanting training and knowing what it costs.
+
 ## 4. The packages
 
 Tiers are set by content, not team size, and each includes the one below it.
@@ -52,6 +70,46 @@ starting total = base price
 ```
 
 Prices live in the `pricing_rules` table, one row per package, so Mazbien can change them without a deploy. The rule is written twice: in `lib/blueprint-logic.ts` for what the visitor sees, and inside the database function `submit_request()` for what gets saved. The database copy is the one that counts, so nothing the browser sends can set a price.
+
+## 4a. The main workflows, step by step
+
+### Workflow 1 — A manager gets a price without talking to anyone
+
+1. **Landing page.** The headline says what the product does, and a panel beside it cycles through worked examples: two real problems a team picked, and the package and price those answers lead to.
+   *(Screenshot 1: home page)*
+2. **Step 1 of 3, the team.** Which team, how many people, company name. Continue stays disabled until the required answers are there.
+   *(Screenshot 3 shows the intake)*
+3. **Step 2 of 3, the problems.** Up to three problems, plus what has held them back. A panel updates live as they pick, showing the package they are heading for and why.
+   *(Screenshot 3: step 2 with the match panel)*
+4. **Step 3 of 3, goals and delivery.** How hands-on, how comfortable the team is with AI, two optional free-text questions, and virtual or in person. Choosing in person opens a date picker of free half-day blocks read from Mazbien's calendar.
+5. **Recommendation.** The matched package is flagged, with each picked problem shown against the module that fixes it. All three packages are side by side, so the client can trade up or down. If they are signed in and wrote free text, Claude adds a short explanation of the fit.
+   *(Screenshot 4: recommendation page)*
+6. **Summary.** Everything they chose, what is included, the price broken down, and the contact fields. The Reserve button stays disabled until the consent box is ticked.
+   *(Screenshot 5: summary with the price breakdown)*
+7. **Confirmation.** The quote, the booked half-day, and an optional offer to create an account to follow the request.
+   *(Screenshot 6: confirmation page)*
+
+Elapsed time for a first-time visitor: about three minutes.
+
+### Workflow 2 — A consultant works the request
+
+1. **Dashboard.** Every request, newest first, with counts per status and a card showing the problems clients pick most often.
+   *(Screenshot 7: admin dashboard)*
+2. **Open a request.** Everything the client answered, the quote as it stood when they sent it, and the AI's explanation if there was one.
+   *(Screenshot 8: admin request detail)*
+3. **Apply add-ons.** The database fills in each add-on's price at the moment it is applied, so the browser never sets it, and an add-on the package already includes is refused.
+4. **Write private notes.** Visible to consultants only.
+5. **Move the status.** New, Contacted, Confirmed or Lost. The client sees the status, in plain words, on their own request page.
+
+### Workflow 3 — A client follows their request
+
+1. **Create an account**, or sign in. Requests sent before the account existed are matched by confirmed email.
+2. **My requests** lists their own requests, newest first.
+3. **Open one** to see the answers they gave, their quote broken down, any add-ons a consultant has applied, and what the status means.
+
+### Workflow 4 — Password reset
+
+Request a link from the sign-in page, open it from the email, choose a new password, and land signed in. Links work once and expire. A link that arrives at the home page instead of the reset page is passed through automatically.
 
 ## 5. Architecture
 
@@ -109,6 +167,8 @@ erDiagram
 | `auth_users` | Supabase's own accounts table (`auth.users`) |
 
 A quote is stored as a snapshot. Later price changes never alter a request that has already been sent.
+
+**Synthetic data.** The database holds 122 requests. Of these, **52 are synthetic records** created by `supabase/seed_demo_requests.sql`: invented Calgary-area companies, contacts and email addresses, spread across the four statuses and the last 90 days, with problems, add-ons and consultant notes attached. They exist so the dashboard, its filters, its paging and the Top pains card show something meaningful. The remaining 70 came from my own testing across the term. No real client data is in the system.
 
 ## 7. Security
 
